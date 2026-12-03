@@ -1,6 +1,7 @@
 import {
   Component,
-  OnInit,
+OnInit,
+AfterViewInit,
 OnDestroy,
   inject,
   PLATFORM_ID,
@@ -75,7 +76,7 @@ imports: [
   './profiles.responsive.scss'
 ]
 })
-export class Profiles implements OnInit, OnDestroy {
+export class Profiles implements OnInit, AfterViewInit, OnDestroy {
     // Shared Free Search filter data for Find Your Match
   memberSearchFilters: SearchFilters = {
     ...EMPTY_FILTERS,
@@ -94,6 +95,7 @@ profilesService = inject(ProfilesService);
 
   activeTab: TabType = 'browse';
   isLoading = false;
+  isRestoringCachedView = false;
   sidebarFilter = 'all';
 
 ageFromOptions:number[] = [];
@@ -149,13 +151,182 @@ currentPlan = {
   currentPlanId = '';
 private lastExpiryNotificationKey = '';
  profiles: ProfileItem[] = [];
+ // Keep prepared profile cards in memory
+// when navigating to biodata and back.
+
+private static memberViewCache: {
+  userId: string;
+  token: string;
+  profiles: ProfileItem[];
+  filterProfiles: PublicProfile[];
+  filterOptions: FilterOptions;
+} | null = null;
 likedMeProfiles: ProfileItem[] = [];
 likedProfilesCount = 0;
 likedProfileIdSet = new Set<string>();
-  visibleProfileCount = 9;
+
+visibleProfileCount = 9;
+
+// ==========================================
+// AFTER LOGIN — 12 PROFILES PER PAGE
+// ==========================================
+
+readonly pageSize = 12;
+currentPage = 1;
+
+get totalPages(): number {
+  return Math.ceil(
+    this.filteredProfiles.length / this.pageSize
+  );
+}
+
+get paginatedProfiles(): ProfileItem[] {
+  const start = (this.currentPage - 1) * this.pageSize;
+
+  return this.filteredProfiles.slice(
+    start,
+    start + this.pageSize
+  );
+}
+get pageNumbers(): number[] {
+  const total = this.totalPages;
+
+  const start = Math.max(
+    1,
+    Math.min(this.currentPage - 2, total - 4)
+  );
+
+  const end = Math.min(total, start + 4);
+
+  return Array.from(
+    { length: Math.max(0, end - start + 1) },
+    (_, index) => start + index
+  );
+}
+
+goToPage(page: number): void {
+  if (page < 1 || page > this.totalPages) return;
+
+this.currentPage = page;
+
+if (this.isBrowser) {
+  sessionStorage.setItem(
+    this.getUserStorageKey('astro_profiles_return_state'),
+    this.returnState
+  );
+}
+
+this.cdr.detectChanges();
+
+  if (this.isBrowser) {
+    document.querySelector('.member-results-heading')
+      ?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+  }
+}
+// ==========================================
+// REMEMBER PROFILES PAGE AND FILTERS
+// ==========================================
+
+get returnState(): string {
+  return JSON.stringify({
+    page: this.currentPage,
+    filters: this.appliedFilters,
+    memberFilters: this.memberSearchFilters,
+    sidebar: this.sidebarFilter
+  });
+}
+// ==========================================
+// SAVE AFTER-LOGIN PROFILES SCROLL POSITION
+// ==========================================
+
+rememberProfilesScroll(): void {
+  if (!this.isBrowser) return;
+
+  sessionStorage.setItem(
+    this.getUserStorageKey('astro_profiles_scroll'),
+    String(window.scrollY)
+  );
+
+  sessionStorage.setItem(
+    this.getUserStorageKey('astro_profiles_return_state'),
+    this.returnState
+  );
+}
+// ==========================================
+// RESTORE AFTER-LOGIN SEARCH STATE
+// ==========================================
+
+private restoreReturnState(): void {
+  if (!this.isBrowser) return;
+
+const urlState =
+  this.router.parseUrl(this.router.url).queryParams['s'];
+
+const storedState = sessionStorage.getItem(
+  this.getUserStorageKey('astro_profiles_return_state')
+);
+
+const savedState = urlState || storedState;
+
+if (typeof savedState !== 'string' || !savedState) return;
+
+  try {
+    const state = JSON.parse(savedState);
+
+    if (!state || typeof state !== 'object' || Array.isArray(state)) {
+      return;
+    }
+
+    // Restore page number
+    const page = Number(state.page);
+
+    this.currentPage =
+      Number.isSafeInteger(page) && page >= 1 ? page : 1;
+
+    // Restore selected filters
+    if (
+      state.filters &&
+      typeof state.filters === 'object' &&
+      !Array.isArray(state.filters)
+    ) {
+      this.appliedFilters = {
+        ...this.appliedFilters,
+        ...state.filters
+      };
+
+      this.filters = { ...this.appliedFilters };
+    }
+
+    // Restore advanced search filters
+    if (
+      state.memberFilters &&
+      typeof state.memberFilters === 'object' &&
+      !Array.isArray(state.memberFilters)
+    ) {
+      this.memberSearchFilters = {
+        ...EMPTY_FILTERS,
+        ...state.memberFilters
+      };
+    }
+
+    // Restore sidebar selection
+    if (typeof state.sidebar === 'string' && state.sidebar) {
+      this.sidebarFilter = state.sidebar;
+    }
+
+  } catch (error) {
+    console.warn('Unable to restore Profiles search state', error);
+  }
+}
+// ==========================================
+
 visibleProfileTimer: any = null;
 showProfileLoading = false;
 private destroyed = false;
+private pendingCachedScroll: number | null = null;
 private startupProfileResponse: any | null = null;
 private profilesFetchPromise: Promise<any> | null = null;
   shortlistedMeUserIds: string[] = [];
@@ -542,22 +713,87 @@ async ngOnInit(): Promise<void> {
       ? requestedTab
       : 'browse';
 
-  this.sidebarFilter = 'all';
-  this.resetFilters();
+this.sidebarFilter = 'all';
+this.resetFilters();
 
-  if (!this.isBrowser) return;
+// Restore previous page and filters after reset
+this.restoreReturnState();
 
-  this.isLoading = this.activeTab === 'browse';
-  this.cdr.markForCheck();
+if (!this.isBrowser) return;
+
+
+const cachedView = Profiles.memberViewCache;
+
+const currentUserId =
+  String(this.getLoggedInUserId() || '');
+
+const currentToken =
+  localStorage.getItem('matrimony_token') || '';
+
+const savedScroll = sessionStorage.getItem(
+  this.getUserStorageKey('astro_profiles_scroll')
+);
+
+const canRestoreCachedPage =
+  this.activeTab === 'browse' &&
+  savedScroll !== null &&
+  Number.isFinite(Number(savedScroll)) &&
+  !!currentUserId &&
+  cachedView !== null &&
+  cachedView.userId === currentUserId &&
+  cachedView.token === currentToken &&
+  cachedView.profiles.length > 0;
+
+// No longer hide the whole page.
+this.isRestoringCachedView = false;
+
+// Show loading only when cached return data is unavailable.
+this.isLoading =
+  this.activeTab === 'browse' && !canRestoreCachedPage;
+
+if (canRestoreCachedPage && cachedView) {
+
+  // Reuse previously displayed profile cards.
+  this.profiles = cachedView.profiles;
+  this.memberFilterProfiles = cachedView.filterProfiles;
+  this.memberFilterOptions = cachedView.filterOptions;
+
+  // Restore position as soon as the cards are rendered.
+ // Prepare scroll restoration for ngAfterViewInit.
+this.pendingCachedScroll = Number(savedScroll);
+}
+
+this.cdr.markForCheck();
+
+
 
 if (this.activeTab === 'browse') {
-  this.profilesFetchPromise = this.profilesService
-    .getProfiles()
-    .toPromise()
-    .then(
-      data => ({ success: true, data }),
-      error => ({ success: false, error })
-    );
+
+  const cache = Profiles.memberViewCache;
+
+  const currentUserId =
+    String(this.getLoggedInUserId() || '');
+
+  const currentToken =
+    localStorage.getItem('matrimony_token') || '';
+
+  const hasValidCache =
+    this.isLoggedIn &&
+    cache !== null &&
+    cache.userId === currentUserId &&
+    cache.token === currentToken &&
+    cache.profiles.length > 0;
+
+  // Fetch profiles only when prepared data is unavailable.
+  if (!hasValidCache) {
+    this.profilesFetchPromise = this.profilesService
+      .getProfiles()
+      .toPromise()
+      .then(
+        data => ({ success: true, data }),
+        error => ({ success: false, error })
+      );
+  }
 }
 
   // Start independent data loading concurrently.
@@ -585,14 +821,58 @@ const optionsPromise = Promise.allSettled([
     if (!this.isLoggedIn) {
       await this.loadProfilesFromApi();
     } else {
-      const canViewProfiles =
-        await this.checkUserApprovalStatus();
+   
+const canViewProfiles =
+  await this.checkUserApprovalStatus();
 
-      if (canViewProfiles) {
-        await this.loadProfilesFromApi();
-      } else {
-        this.isLoading = false;
-      }
+if (canViewProfiles) {
+
+  const cache = Profiles.memberViewCache;
+
+  const currentUserId =
+    String(this.getLoggedInUserId() || '');
+
+  const currentToken =
+    localStorage.getItem('matrimony_token') || '';
+
+  const validCache =
+    cache !== null &&
+    cache.userId === currentUserId &&
+    cache.token === currentToken &&
+    cache.profiles.length > 0;
+
+  if (validCache && cache) {
+
+    // Reuse already prepared profile cards
+    this.profiles = cache.profiles;
+
+    // Reuse existing search dropdown data
+    this.memberFilterProfiles = cache.filterProfiles;
+    this.memberFilterOptions = cache.filterOptions;
+
+    // Skip the full profiles API loading process
+    this.isLoading = false;
+
+    this.cdr.detectChanges();
+
+    // Restore previous scroll position
+    this.restoreProfilesScroll();
+
+  } else {
+
+    // First visit or unavailable cache
+    await this.loadProfilesFromApi();
+
+  }
+
+} else {
+
+  this.isLoading = false;
+  this.isRestoringCachedView = false;
+  this.cdr.detectChanges();
+
+}
+
     }
   } else {
     this.isLoading = false;
@@ -1384,22 +1664,99 @@ image: row.profile_image_url || 'assets/default-avatar.png',
   })
 );
 
-      this.likedMeProfiles = [];
+  this.likedMeProfiles = [];
 
-      this.cdr.detectChanges();
-    } catch (error) {
-      console.error('Load profiles error:', error);
-      this.profiles = [];
-      this.cdr.detectChanges();
-    } finally {
+// ==========================================
+// CACHE PREPARED AFTER-LOGIN PROFILES
+// ==========================================
+
+if (this.isBrowser && this.isLoggedIn) {
+  Profiles.memberViewCache = {
+    userId: String(this.getLoggedInUserId() || ''),
+    token: localStorage.getItem('matrimony_token') || '',
+    profiles: this.profiles,
+    filterProfiles: this.memberFilterProfiles,
+    filterOptions: this.memberFilterOptions
+  };
+}
+
+this.cdr.detectChanges();
+} catch (error) {
+  console.error('Load profiles error:', error);
+  this.profiles = [];
+  this.cdr.detectChanges();
+
+} finally {
   this.isLoading = false;
 
-  setTimeout(() => {
-    this.startProfileBatchLoading();
-    this.cdr.detectChanges();
-  }, 0);
-}
+  // Keep restored page within the available results
+  const maxPage = Math.max(1, this.totalPages);
+
+  this.currentPage = Math.min(
+    Math.max(1, this.currentPage),
+    maxPage
+  );
+
+  this.cdr.detectChanges();
+
+  // Restore previous position after the cards render
+  if (!this.destroyed && this.profiles.length > 0) {
+    this.restoreProfilesScroll();
   }
+}
+}
+// ==========================================
+// RESTORE AFTER-LOGIN PROFILE SCROLL
+// ==========================================
+
+// ==========================================
+// RESTORE EXACT SCROLL POSITION AFTER BIODATA
+// ==========================================
+
+private restoreProfilesScroll(): void {
+  if (!this.isBrowser) return;
+
+  const scrollKey = this.getUserStorageKey(
+    'astro_profiles_scroll'
+  );
+
+  const savedPosition = sessionStorage.getItem(scrollKey);
+
+  // No position saved — make the page visible.
+  if (savedPosition === null) {
+    this.isRestoringCachedView = false;
+    this.cdr.detectChanges();
+    return;
+  }
+
+  const position = Number(savedPosition);
+
+  // Invalid position — clear and reveal the page.
+  if (!Number.isFinite(position) || position < 0) {
+    sessionStorage.removeItem(scrollKey);
+    this.isRestoringCachedView = false;
+    this.cdr.detectChanges();
+    return;
+  }
+
+ // Restore after the profile cards are rendered.
+requestAnimationFrame(() => {
+  requestAnimationFrame(() => {
+    if (this.destroyed) return;
+
+    window.scrollTo({
+      top: position,
+      behavior: 'instant'
+    });
+
+    sessionStorage.removeItem(scrollKey);
+
+    this.isRestoringCachedView = false;
+    this.cdr.detectChanges();
+  });
+});
+}
+
 private getTamilProfileValue(
   type: string,
   value: string | null | undefined
@@ -1631,29 +1988,6 @@ loadMoreProfilesAfterScroll(): void {
     this.cdr.markForCheck();
   }, 100);
 }
-@HostListener('window:scroll', [])
-onWindowScroll(): void {
-
-  if (!this.isBrowser) return;
-
-  if (this.activeTab !== 'browse') return;
-
-  if (this.isLoading) return;
-
-  const scrollPosition = window.innerHeight + window.scrollY;
-
-  const pageHeight = document.documentElement.scrollHeight;
-
-  if (scrollPosition >= pageHeight - 300) {
-
-    this.loadMoreProfilesAfterScroll();
-
-    this.cdr.detectChanges();
-
-  }
-
-}
-
   applySidebarFilter(type: string): void {
     const protectedFilters = [
   'liked',
@@ -2493,9 +2827,8 @@ ageTo: next.ageTo
 // Keep the existing filter bar synchronized.
 this.filters = { ...this.appliedFilters };
 
-// Restart pagination when filters change.
-this.visibleProfileCount = 9;
-
+// Return to page 1 when filters change.
+this.currentPage = 1;
 
   this.cdr.markForCheck();
 }
@@ -2519,11 +2852,8 @@ applyFilters(forceClose?: boolean): void {
     ageTo: this.appliedFilters.ageTo
   };
 
-  // Restart pagination from the first 9 matching profiles.
-  this.visibleProfileCount = 9;
-
-
-
+// Return to page 1 after applying filters.
+this.currentPage = 1;
   this.cdr.detectChanges();
 
   this.scrollFilterToStart();
@@ -2822,6 +3152,24 @@ this.startupProfileResponse = null;
 
   }
 
+}
+// ==========================================
+// RESTORE CACHED PROFILES SCROLL EARLY
+// ==========================================
+
+ngAfterViewInit(): void {
+  if (!this.isBrowser) return;
+
+  const position = this.pendingCachedScroll;
+
+  if (position === null) return;
+
+  window.scrollTo({
+    top: position,
+    behavior: 'instant'
+  });
+
+  this.pendingCachedScroll = null;
 }
 ngOnDestroy(): void {
   this.destroyed = true;

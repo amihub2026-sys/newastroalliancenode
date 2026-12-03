@@ -1,5 +1,8 @@
 
-<section class="profiles-page">
+<section
+  class="profiles-page"
+  [class.restoring-cached-view]="isRestoringCachedView"
+>
 
   <!-- ==========================================
        FREE SEARCH STYLE HEADER
@@ -517,30 +520,61 @@
            PROFILE CARDS
       ====================================== -->
 
-      <div
-        class="profiles-grid aa-member-results-grid"
-        *ngIf="
-          !isLoading &&
-          filteredProfiles.length > 0
-        "
-      >
-
-        <app-public-card
-          *ngFor="
-            let profile of filteredProfiles.slice(
-              0,
-              visibleProfileCount
-            );
-            trackBy: trackByProfile
-          "
-          [profile]="toPublicCardProfile(profile)"
-          searchRoute="profiles"
-        >
-        </app-public-card>
+  
+<div
+  class="profiles-grid aa-member-results-grid"
+  (click)="rememberProfilesScroll()"
+  *ngIf="
+    !isLoading &&
+    filteredProfiles.length > 0
+  "
+>
+<app-public-card
+  *ngFor="
+    let profile of paginatedProfiles;
+    trackBy: trackByProfile
+  "
+  [profile]="toPublicCardProfile(profile)"
+  [returnState]="returnState"
+  searchRoute="profiles"
+>
+</app-public-card>
 
       </div>
 
+<!-- AFTER LOGIN PROFILE PAGINATION -->
 
+<nav
+  class="member-pagination"
+  *ngIf="!isLoading && totalPages > 1"
+  aria-label="Profile pagination"
+>
+  <button
+    type="button"
+    (click)="goToPage(currentPage - 1)"
+    [disabled]="currentPage === 1"
+  >
+    ← {{ currentLang === 'ta' ? 'முந்தையது' : 'Previous' }}
+  </button>
+
+  <button
+    type="button"
+    *ngFor="let page of pageNumbers"
+    (click)="goToPage(page)"
+    [class.active]="currentPage === page"
+    [attr.aria-current]="currentPage === page ? 'page' : null"
+  >
+    {{ page }}
+  </button>
+
+  <button
+    type="button"
+    (click)="goToPage(currentPage + 1)"
+    [disabled]="currentPage === totalPages"
+  >
+    {{ currentLang === 'ta' ? 'அடுத்தது' : 'Next' }} →
+  </button>
+</nav>
       <!-- ======================================
            LOAD MORE — THREE DOTS
       ====================================== -->
