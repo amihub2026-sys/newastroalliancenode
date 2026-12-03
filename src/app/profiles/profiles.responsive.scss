@@ -680,3 +680,52 @@
     font-size: 18px;
   }
 }
+
+/* ==========================================
+   MOBILE PROFILE PAGINATION FIX
+========================================== */
+
+@media (max-width: 600px) {
+
+  .profiles-page .member-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin: 20px auto 12px;
+    padding: 12px 0;
+  }
+
+  /* Previous and Next — first row */
+  .profiles-page .member-pagination button:first-child,
+  .profiles-page .member-pagination button:last-child {
+    order: 0;
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px;
+    white-space: nowrap;
+  }
+
+  /* Page numbers — second row */
+  .profiles-page .member-pagination button:not(:first-child):not(:last-child) {
+    order: 1;
+    flex: 0 0 40px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 360px) {
+  .profiles-page .member-pagination {
+    gap: 5px;
+  }
+
+  .profiles-page .member-pagination button:not(:first-child):not(:last-child) {
+    flex-basis: 36px;
+    min-width: 36px;
+  }
+}

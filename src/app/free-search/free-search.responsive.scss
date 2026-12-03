@@ -95,3 +95,27 @@
     letter-spacing: 1.5px;
   }
 }
+@media (max-width: 600px) {
+  .free-search-page .free-search-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .free-search-pagination > button:first-child,
+  .free-search-pagination > button:last-child {
+    order: 0;
+    flex: 1 1 calc(50% - 8px);
+    min-width: 0;
+  }
+
+  .free-search-pagination > button:not(:first-child):not(:last-child) {
+    order: 1;
+    flex: 0 0 40px;
+    min-width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+}
