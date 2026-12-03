@@ -278,19 +278,45 @@
      INFINITE SCROLL — AUTO LOAD MORE PROFILES
 ========================================== -->
 
-        @if (hasMoreProfiles) {
-          <div #autoLoadTrigger class="infinite-scroll-sentinel" role="status" aria-live="polite">
-            <div class="infinite-scroll-loader" aria-hidden="true">
-              <span></span>
-              <span></span>
-              <span></span>
-            </div>
+ <!-- ==========================================
+     PROFILE PAGINATION
+========================================== -->
 
-            <p>
-              {{ text('Loading more profiles...', 'மேலும் சுயவிவரங்கள் ஏற்றப்படுகின்றன...') }}
-            </p>
-          </div>
-        }
+@if (totalPages > 1) {
+  <nav class="search-pagination">
+
+    <!-- PREVIOUS BUTTON -->
+    <button
+      type="button"
+      [disabled]="currentPage === 1"
+      (click)="goToPage(currentPage - 1)"
+    >
+      {{ text('Previous', 'முந்தையது') }}
+    </button>
+
+    <!-- PAGE NUMBERS -->
+    @for (page of pageNumbers; track page) {
+      <button
+        type="button"
+        [class.active]="currentPage === page"
+        [attr.aria-current]="currentPage === page ? 'page' : null"
+        (click)="goToPage(page)"
+      >
+        {{ page }}
+      </button>
+    }
+
+    <!-- NEXT BUTTON -->
+    <button
+      type="button"
+      [disabled]="currentPage === totalPages"
+      (click)="goToPage(currentPage + 1)"
+    >
+      {{ text('Next', 'அடுத்தது') }}
+    </button>
+
+  </nav>
+}
 
         <!-- ==================================
              REGISTRATION CALLOUT

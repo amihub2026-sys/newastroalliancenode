@@ -1633,3 +1633,67 @@ select:focus-visible {
     font-size: 11px;
   }
 }
+/* ==========================================
+   FREE SEARCH PAGINATION
+========================================== */
+
+.search-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 30px 0;
+}
+
+.search-pagination button {
+  min-width: 42px;
+  height: 42px;
+  padding: 8px 14px;
+  border: 1px solid #d4af37;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #800020;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+/* Hover and selected page */
+
+.search-pagination button:hover:not(:disabled),
+.search-pagination button.active {
+  background: #800020;
+  color: #ffffff;
+  border-color: #800020;
+}
+
+/* Disabled Previous / Next */
+
+.search-pagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Keyboard focus */
+
+.search-pagination button:focus-visible {
+  outline: 2px solid #d4af37;
+  outline-offset: 2px;
+}
+
+/* Mobile responsive */
+
+@media (max-width: 576px) {
+  .search-pagination {
+    gap: 5px;
+  }
+
+  .search-pagination button {
+    min-width: 36px;
+    height: 38px;
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+}

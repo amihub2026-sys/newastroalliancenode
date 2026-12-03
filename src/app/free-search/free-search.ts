@@ -5,10 +5,8 @@ import {
   ChangeDetectorRef,
   Component,
   DestroyRef,
-  ElementRef,
   OnInit,
   PLATFORM_ID,
-  ViewChild,
   inject
 } from '@angular/core';
 
@@ -54,7 +52,15 @@ import {
   changeDetection: ChangeDetectionStrategy.Default
 })
 export class FreeSearch implements OnInit {
+// ==========================================
+// KEEP PROFILES WHEN RETURNING FROM BIODATA
+// ==========================================
 
+private static cachedProfiles: PublicProfile[] | null = null;
+
+private static cachedAt = 0;
+
+private readonly cacheMaxAgeMs = 5 * 60 * 1000;
   private readonly http = inject(HttpClient);
 
   // Public profile requests do not need login headers.
@@ -78,103 +84,81 @@ export class FreeSearch implements OnInit {
   // PAGINATION
   // ==========================================
 
-  readonly pageSize = 12;
-  displayed = this.pageSize;
+readonly pageSize = 12;
 
+
+// Pagination current page
+currentPage = 1;
+
+// Total pages based on matching profiles
+get totalPages(): number {
+  return Math.ceil(this.results.length / this.pageSize);
+}
+// ==========================================
+// PAGINATION PAGE NUMBERS
+// ==========================================
+
+get pageNumbers(): number[] {
+  const total = this.totalPages;
+
+  const start = Math.max(
+    1,
+    Math.min(this.currentPage - 2, total - 4)
+  );
+
+  const end = Math.min(total, start + 4);
+
+  return Array.from(
+    { length: Math.max(0, end - start + 1) },
+    (_, i) => start + i
+  );
+}
+// ==========================================
+// PAGINATION NAVIGATION
+// ==========================================
+
+goToPage(page: number): void {
+  if (
+    page < 1 ||
+    page > this.totalPages ||
+    page === this.currentPage
+  ) {
+    return;
+  }
+
+  this.currentPage = page;
+
+  // Save selected page and filters
+  this.persistState();
+
+  // Scroll to the profiles heading
+  if (isPlatformBrowser(this.platformId)) {
+    setTimeout(() => {
+      document.querySelector('.result-heading')
+        ?.scrollIntoView({
+          behavior: 'auto',
+          block: 'start'
+        });
+    }, 0);
+  }
+
+  this.cdr.markForCheck();
+}
   // ==========================================
   // INFINITE SCROLL — AUTO LOAD 12 PROFILES
   // ==========================================
 
-  private profileObserver: IntersectionObserver | null = null;
 
-  @ViewChild('autoLoadTrigger')
-  set autoLoadTrigger(
-    element: ElementRef<HTMLElement> | undefined
-  ) {
-    this.profileObserver?.disconnect();
-    this.profileObserver = null;
 
-    if (
-      !element ||
-      !isPlatformBrowser(this.platformId)
-    ) {
-      return;
-    }
+get visibleResults(): PublicProfile[] {
+  const start = (this.currentPage - 1) * this.pageSize;
 
-    this.profileObserver = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
+  return this.results.slice(
+    start,
+    start + this.pageSize
+  );
+}
 
-        if (
-          !entry?.isIntersecting ||
-          this.loading ||
-          this.isLoadingMore ||
-          !this.hasMoreProfiles
-        ) {
-          return;
-        }
-
-        // Load the next 12 profiles automatically.
-        this.showMoreProfiles();
-      },
-      {
-        root: null,
-        rootMargin: '0px 0px 320px 0px',
-        threshold: 0
-      }
-    );
-
-    this.profileObserver.observe(element.nativeElement);
-  }
-
-  get visibleResults(): PublicProfile[] {
-    return this.results.slice(0, this.displayed);
-  }
-
-  get hasMoreProfiles(): boolean {
-    return this.displayed < this.results.length;
-  }
-
-  // ==========================================
-  // INFINITE SCROLL — 2 SECOND LOADING DELAY
-  // ==========================================
-
-  isLoadingMore = false;
-
-  private loadMoreTimer:
-    ReturnType<typeof setTimeout> | null = null;
-
-  showMoreProfiles(): void {
-    if (
-      this.loading ||
-      this.isLoadingMore ||
-      !this.hasMoreProfiles
-    ) {
-      return;
-    }
-
-    // Show loading animation immediately.
-    this.isLoadingMore = true;
-    this.cdr.markForCheck();
-
-    // Wait 2 seconds before showing next 12 profiles.
-    this.loadMoreTimer = setTimeout(() => {
-      this.displayed = Math.min(
-        this.displayed + this.pageSize,
-        this.results.length
-      );
-
-      this.isLoadingMore = false;
-      this.loadMoreTimer = null;
-
-      this.cdr.markForCheck();
-    }, 2000);
-  }
-
-  // Compatibility with existing loadMore() calls.
-  loadMore(): void {
-    this.showMoreProfiles();
-  }
 
   // ==========================================
   // PROFILE DATA
@@ -256,15 +240,15 @@ export class FreeSearch implements OnInit {
   // RETURN STATE
   // ==========================================
 
-  get returnState(): string {
-    return JSON.stringify({
-      filters: this.filters,
-      q: this.search,
-      sort: this.sortBy,
-      visible: this.displayed
-    });
-  }
-
+ get returnState(): string {
+  return JSON.stringify({
+    filters: this.filters,
+    q: this.search,
+    sort: this.sortBy,
+    page: this.currentPage,
+    visible: this.currentPage * this.pageSize
+  });
+}
   private restoreState(raw: string | null): void {
     if (!raw || raw.length > 4500) {
       return;
@@ -349,17 +333,26 @@ export class FreeSearch implements OnInit {
         this.sortBy = sort;
       }
 
-      const visible = state['visible'];
+const page = state['page'];
+const visible = state['visible'];
 
-      if (
-        typeof visible === 'number' &&
-        Number.isInteger(visible)
-      ) {
-        this.displayed = Math.max(
-          this.pageSize,
-          Math.min(240, visible)
-        );
-      }
+if (
+  typeof page === 'number' &&
+  Number.isInteger(page)
+) {
+  this.currentPage = Math.max(
+    1,
+    Math.min(1000, page)
+  );
+} else if (
+  typeof visible === 'number' &&
+  Number.isInteger(visible)
+) {
+  this.currentPage = Math.max(
+    1,
+    Math.ceil(visible / this.pageSize)
+  );
+}
     } catch {
       // Ignore invalid saved state.
     }
@@ -380,10 +373,64 @@ export class FreeSearch implements OnInit {
   // LOAD APPROVED PROFILES
   // ==========================================
 
-  load(): void {
-    this.loading = true;
+load(): void {
+
+  // ==========================================
+  // USE CACHED PROFILES WHEN RETURNING
+  // ==========================================
+
+  const cached = FreeSearch.cachedProfiles;
+
+  if (
+    cached !== null &&
+    Date.now() - FreeSearch.cachedAt < this.cacheMaxAgeMs
+  ) {
+
+    this.profiles = cached;
+    this.loading = false;
     this.error = false;
 
+    // Preserve existing filter behavior
+    const hasNoCastePreferenceData = this.profiles.some(
+      profile =>
+        typeof profile.noCastePreference === 'boolean'
+    );
+
+    if (
+      !hasNoCastePreferenceData &&
+      this.filters.noCastePreferenceOnly
+    ) {
+      this.filters = {
+        ...this.filters,
+        noCastePreferenceOnly: false
+      };
+
+      this.persistState();
+    }
+
+    this.options = makeOptions(this.profiles);
+
+    this.hasHeights = this.profiles.some(
+      p => p.heightCm !== null
+    );
+
+    // Restore previous page and search filters
+    this.refresh(false);
+
+    this.cdr.markForCheck();
+
+    // Restore previous scroll position
+    this.restoreScrollPosition();
+
+    return;
+  }
+
+  // ==========================================
+  // NORMAL API LOADING
+  // ==========================================
+
+  this.loading = true;
+  this.error = false;
     this.publicHttp
       .get<unknown>(`${environment.apiUrl}/profile`)
       .pipe(
@@ -419,7 +466,12 @@ export class FreeSearch implements OnInit {
             .filter(
               (p): p is PublicProfile => p !== null
             );
+// ==========================================
+// SAVE PROFILES FOR FAST BACK NAVIGATION
+// ==========================================
 
+FreeSearch.cachedProfiles = this.profiles;
+FreeSearch.cachedAt = Date.now();
           // Check whether the existing API provides
           // No Caste Preference information.
           const hasNoCastePreferenceData = this.profiles.some(
@@ -558,9 +610,14 @@ export class FreeSearch implements OnInit {
 
     // Reset pagination only when filters or
     // sorting change, not on Show More.
-    if (resetPage) {
-      this.displayed = this.pageSize;
-    }
+   if (resetPage) {
+  this.currentPage = 1;
+} else {
+  this.currentPage = Math.max(
+    1,
+    Math.min(this.currentPage, Math.max(1, this.totalPages))
+  );
+}
 
     this.cdr.markForCheck();
   }
