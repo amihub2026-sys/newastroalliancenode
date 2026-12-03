@@ -47,9 +47,12 @@ import {
     PublicSearchFilters,
     PublicCard
   ],
-  templateUrl: './free-search.html',
-  styleUrl: './free-search.scss',
-  changeDetection: ChangeDetectionStrategy.Default
+ templateUrl: './free-search.html',
+styleUrls: [
+  './free-search.scss',
+  './free-search.responsive.scss'
+],
+changeDetection: ChangeDetectionStrategy.Default
 })
 export class FreeSearch implements OnInit {
 // ==========================================
