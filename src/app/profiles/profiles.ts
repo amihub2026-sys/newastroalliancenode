@@ -160,6 +160,13 @@ private static memberViewCache: {
   profiles: ProfileItem[];
   filterProfiles: PublicProfile[];
   filterOptions: FilterOptions;
+
+  userGender: string;
+  userCaste: string;
+  userRasi: string;
+  userNakshatra: string;
+  userLat: number | null;
+  userLng: number | null;
 } | null = null;
 likedMeProfiles: ProfileItem[] = [];
 likedProfilesCount = 0;
@@ -753,14 +760,21 @@ this.isLoading =
 
 if (canRestoreCachedPage && cachedView) {
 
-  // Reuse previously displayed profile cards.
+  // Restore matching information before rendering cards.
+  this.userGender = cachedView.userGender;
+  this.userCaste = cachedView.userCaste;
+  this.userRasi = cachedView.userRasi;
+  this.userNakshatra = cachedView.userNakshatra;
+  this.userLat = cachedView.userLat;
+  this.userLng = cachedView.userLng;
+
+  // Restore cached profile cards.
   this.profiles = cachedView.profiles;
   this.memberFilterProfiles = cachedView.filterProfiles;
   this.memberFilterOptions = cachedView.filterOptions;
 
-  // Restore position as soon as the cards are rendered.
- // Prepare scroll restoration for ngAfterViewInit.
-this.pendingCachedScroll = Number(savedScroll);
+  // Restore the saved scroll position.
+  this.pendingCachedScroll = Number(savedScroll);
 }
 
 this.cdr.markForCheck();
@@ -1676,7 +1690,14 @@ if (this.isBrowser && this.isLoggedIn) {
     token: localStorage.getItem('matrimony_token') || '',
     profiles: this.profiles,
     filterProfiles: this.memberFilterProfiles,
-    filterOptions: this.memberFilterOptions
+    filterOptions: this.memberFilterOptions,
+
+    userGender: this.userGender,
+    userCaste: this.userCaste,
+    userRasi: this.userRasi,
+    userNakshatra: this.userNakshatra,
+    userLat: this.userLat,
+    userLng: this.userLng
   };
 }
 
