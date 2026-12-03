@@ -1,8 +1,20 @@
 <main class="aa-page">
   <div class="aa-page-inner">
-    <!-- <a class="aa-back" [routerLink]="backRoute" [queryParams]="returnState ? { s: returnState } : null">
-      <span aria-hidden="true">←</span> {{ t('Back to Free Search', 'இலவச தேடலுக்குத் திரும்புக') }}
-    </a> -->
+  <!-- BACK TO PROFILE LIST -->
+
+<button
+  type="button"
+  class="aa-back"
+  (click)="goBack()"
+>
+  <span aria-hidden="true">←</span>
+
+  {{
+    backRoute === '/profiles'
+      ? t('Back to Profiles', 'வரன் பட்டியலுக்குத் திரும்புக')
+      : t('Back to Free Search', 'இலவச தேடலுக்குத் திரும்புக')
+  }}
+</button>
 
     @if (loading) {
       <div class="profile-heart-loader" role="status" aria-label="Loading profile">

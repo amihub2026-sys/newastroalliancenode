@@ -139,7 +139,17 @@ export class PublicProfilePreview implements OnInit, OnDestroy {
       ? '/profiles'
       : '/free-search';
   }
+// ======================================
+// BACK TO PREVIOUS PROFILE LIST
+// ======================================
 
+goBack(): void {
+  void this.router.navigate([this.backRoute], {
+    queryParams: this.returnState
+      ? { s: this.returnState }
+      : {}
+  });
+}
   // ======================================
   // PUBLIC PROFILE
   // ======================================
