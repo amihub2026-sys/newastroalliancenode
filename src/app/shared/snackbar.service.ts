@@ -20,6 +20,10 @@ export interface SnackbarData {
   message: string;
   type: SnackbarType;
   title?: string;
+
+  // Runs only when the user clicks X.
+  // Used to update MongoDB popupDismissed.
+  onClose?: () => void;
 }
 
 // ==========================================
@@ -31,52 +35,82 @@ export interface SnackbarData {
 })
 export class SnackbarService {
 
-  private snackbarSubject =
+  private readonly snackbarSubject =
     new Subject<SnackbarData | null>();
 
-  snackbar$ = this.snackbarSubject.asObservable();
+  readonly snackbar$ =
+    this.snackbarSubject.asObservable();
 
+  // ==========================================
   // SUCCESS MESSAGE
+  // ==========================================
 
-  success(message: string, title?: string): void {
-    this.show(message, 'success', title);
+  success(
+    message: string,
+    title?: string,
+    onClose?: () => void
+  ): void {
+    this.show(message, 'success', title, onClose);
   }
 
+  // ==========================================
   // ERROR MESSAGE
+  // ==========================================
 
-  error(message: string, title?: string): void {
-    this.show(message, 'error', title);
+  error(
+    message: string,
+    title?: string,
+    onClose?: () => void
+  ): void {
+    this.show(message, 'error', title, onClose);
   }
 
+  // ==========================================
   // WARNING MESSAGE
+  // ==========================================
 
-  warning(message: string, title?: string): void {
-    this.show(message, 'warning', title);
+  warning(
+    message: string,
+    title?: string,
+    onClose?: () => void
+  ): void {
+    this.show(message, 'warning', title, onClose);
   }
 
+  // ==========================================
   // INFORMATION MESSAGE
+  // ==========================================
 
-  info(message: string, title?: string): void {
-    this.show(message, 'info', title);
+  info(
+    message: string,
+    title?: string,
+    onClose?: () => void
+  ): void {
+    this.show(message, 'info', title, onClose);
   }
 
-  // SHOW NOTIFICATION
+  // ==========================================
+  // SHOW SNACKBAR
+  // ==========================================
 
   show(
     message: string,
     type: SnackbarType = 'info',
-    title?: string
+    title?: string,
+    onClose?: () => void
   ): void {
 
     this.snackbarSubject.next({
       message,
       type,
-      title
+      title,
+      onClose
     });
-
   }
 
-  // MANUALLY CLOSE NOTIFICATION
+  // ==========================================
+  // DISMISS CURRENT SNACKBAR
+  // ==========================================
 
   dismiss(): void {
     this.snackbarSubject.next(null);

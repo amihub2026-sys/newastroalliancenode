@@ -1,0 +1,274 @@
+
+/* ==========================================
+   ASTRO ALLIANCE MATRIMONY
+   COMMON NOTIFICATION CENTER
+   ADMIN + USER
+========================================== */
+
+:host {
+  display: inline-flex;
+  align-items: center;
+}
+
+.notification-center {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  font-family: inherit;
+}
+
+/* ==========================================
+   NOTIFICATION BELL
+========================================== */
+
+.notification-bell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 44px;
+  height: 44px;
+  padding: 0;
+
+  background: #fff7eb;
+  border: 1px solid #ead5af;
+  border-radius: 12px;
+
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: #fff0d0;
+    border-color: #d9ad58;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a67526;
+    outline-offset: 3px;
+  }
+}
+
+.bell-icon {
+  font-size: 21px;
+  line-height: 1;
+}
+
+/* ==========================================
+   UNREAD COUNT
+========================================== */
+
+.notification-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+
+  color: #fff;
+  background: #a31639;
+
+  border-radius: 50px;
+  border: 2px solid #fff;
+
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ==========================================
+   NOTIFICATION DROPDOWN
+========================================== */
+
+.notification-dropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+
+  width: 365px;
+  max-width: calc(100vw - 24px);
+  max-height: 480px;
+
+  background: #fff;
+  border: 1px solid #eadfcc;
+  border-radius: 16px;
+
+  box-shadow:
+    0 12px 40px rgba(64, 20, 35, 0.15);
+
+  z-index: 9999;
+  overflow: hidden;
+
+  display: flex;
+  flex-direction: column;
+}
+
+/* ==========================================
+   DROPDOWN HEADER
+========================================== */
+
+.notification-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 16px 18px;
+
+  background: #fff8ed;
+  border-bottom: 1px solid #eee0ca;
+
+  h3 {
+    margin: 0;
+    color: #72142d;
+    font-size: 16px;
+    font-weight: 700;
+  }
+}
+
+.close-dropdown {
+  border: 0;
+  background: transparent;
+
+  font-size: 17px;
+  color: #777;
+  cursor: pointer;
+
+  &:hover {
+    color: #9f173b;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a67526;
+    outline-offset: 2px;
+  }
+}
+
+/* ==========================================
+   NOTIFICATION LIST
+========================================== */
+
+.notification-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: 390px;
+}
+
+.notification-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+
+  width: 100%;
+  padding: 15px 18px;
+
+  border: none;
+  border-bottom: 1px solid #f0e9e2;
+  background: #fff;
+
+  text-align: left;
+  cursor: pointer;
+
+  transition: background 0.2s ease;
+
+  &:hover {
+    background: #fff7ef;
+  }
+
+  &.unread {
+    background: #fff3e7;
+    border-left: 3px solid #a57a32;
+  }
+
+  strong {
+    color: #70182d;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    color: #555;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    color: #999;
+    font-size: 10px;
+  }
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #a67526;
+    outline-offset: -2px;
+  }
+}
+
+/* ==========================================
+   EMPTY STATE
+========================================== */
+
+.notification-empty {
+  padding: 35px 20px;
+  text-align: center;
+
+  color: #888;
+  font-size: 13px;
+}
+
+/* ==========================================
+   MOBILE RESPONSIVE
+========================================== */
+
+@media (max-width: 600px) {
+
+  .notification-bell {
+    width: 40px;
+    height: 40px;
+  }
+
+  .bell-icon {
+    font-size: 19px;
+  }
+
+  .notification-dropdown {
+    position: fixed;
+    top: 64px;
+    right: 12px;
+    left: 12px;
+
+    width: auto;
+    max-width: none;
+    max-height: min(480px, calc(100dvh - 80px));
+  }
+
+  .notification-header {
+    padding: 14px 15px;
+  }
+
+  .notification-list {
+    max-height: min(390px, calc(100dvh - 150px));
+  }
+
+  .notification-item {
+    padding: 13px 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notification-bell,
+  .notification-item {
+    transition: none;
+  }
+}

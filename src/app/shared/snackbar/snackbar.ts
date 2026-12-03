@@ -23,7 +23,8 @@ import {
   templateUrl: './snackbar.html',
   styleUrls: ['./snackbar.scss']
 })
-export class SnackbarComponent implements OnInit, OnDestroy {
+export class SnackbarComponent
+  implements OnInit, OnDestroy {
 
   visible = false;
 
@@ -34,7 +35,11 @@ export class SnackbarComponent implements OnInit, OnDestroy {
 
   private sub?: Subscription;
 
+  // Pending notifications
   private queue: SnackbarData[] = [];
+
+  // Current displayed notification
+  private activeNotification: SnackbarData | null = null;
 
   constructor(
     private snackbarService: SnackbarService,
@@ -54,18 +59,15 @@ export class SnackbarComponent implements OnInit, OnDestroy {
         this.zone.run(() => {
 
           if (!data) {
-
             this.showNextNotification();
-
             return;
           }
 
-          // KEEP UNREAD NOTIFICATION VISIBLE
+          // Do not replace the current notification.
+          // Queue additional notifications.
 
           if (this.visible) {
-
             this.queue.push(data);
-
             return;
           }
 
@@ -74,7 +76,6 @@ export class SnackbarComponent implements OnInit, OnDestroy {
         });
 
       });
-
   }
 
   // ==========================================
@@ -83,26 +84,47 @@ export class SnackbarComponent implements OnInit, OnDestroy {
 
   private showNotification(data: SnackbarData): void {
 
+    this.activeNotification = data;
+
     this.message = data.message;
-
     this.title = data.title || '';
-
     this.type = data.type;
 
     this.visible = true;
 
     this.cdr.markForCheck();
-
   }
 
   // ==========================================
-  // MANUALLY CLOSE NOTIFICATION
+  // CLOSE ONLY WHEN X IS CLICKED
   // ==========================================
 
   close(): void {
 
-    this.snackbarService.dismiss();
+    if (!this.visible) {
+      return;
+    }
 
+    const current = this.activeNotification;
+
+    // Prevent duplicate callback execution.
+    this.activeNotification = null;
+
+    // Run the notification-specific close action.
+    // For MongoDB notifications, this will call
+    // the backend dismiss API.
+
+    try {
+      current?.onClose?.();
+    } catch (error) {
+      console.error(
+        'Snackbar close callback error:',
+        error
+      );
+    }
+
+    // Hide current popup and show next queued popup.
+    this.snackbarService.dismiss();
   }
 
   // ==========================================
@@ -113,20 +135,18 @@ export class SnackbarComponent implements OnInit, OnDestroy {
 
     this.visible = false;
 
-    this.message = '';
+    this.activeNotification = null;
 
+    this.message = '';
     this.title = '';
 
     const next = this.queue.shift();
 
     if (next) {
-
       this.showNotification(next);
-
     }
 
     this.cdr.markForCheck();
-
   }
 
   // ==========================================
@@ -151,9 +171,7 @@ export class SnackbarComponent implements OnInit, OnDestroy {
 
       default:
         return 'i';
-
     }
-
   }
 
   // ==========================================
@@ -166,6 +184,6 @@ export class SnackbarComponent implements OnInit, OnDestroy {
 
     this.queue = [];
 
+    this.activeNotification = null;
   }
-
 }

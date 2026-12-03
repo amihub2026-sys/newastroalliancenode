@@ -28,9 +28,17 @@ export class ProfileDetails implements OnInit, OnChanges {
 //  pdfWithPhoto = false;
 // pdfWithAddress = true;
 showPrintOptions = false;
-activeTab: 'profile' | 'other' | 'package' | 'views' = 'profile';
+
+activeTab: 'profile' | 'other' | 'package' | 'views' | 'history' = 'profile';
+
 
 profileViewList: any[] = [];
+
+editHistory: any[] = [];
+
+historyPage = 1;
+historyPageSize = 1;
+
 private apiUrl = environment.apiUrl;
 masterOptions: any = {
   cities: [],
@@ -215,21 +223,38 @@ formatSalary(): string {
 
   return '-';
 }
-statusText(status: string): string {
-  if (this.currentLang === 'en') {
-    return status || 'Pending';
-  }
 
-  const map: any = {
-    Pending: 'நிலுவையில்',
-    Approved: 'ஒப்புதல்',
-    Rejected: 'நிராகரிக்கப்பட்டது',
-    Blocked: 'தடைசெய்யப்பட்டது',
-    'Under Review': 'மதிப்பாய்வில்'
+statusText(status: string): string {
+  const value = String(status || 'pending')
+    .trim()
+    .toLowerCase();
+
+  const labels: Record<string, { en: string; ta: string }> = {
+    pending: {
+      en: 'Pending',
+      ta: 'நிலுவையில்'
+    },
+    approved: {
+      en: 'Approved',
+      ta: 'அங்கீகரிக்கப்பட்டது'
+    },
+    rejected: {
+      en: 'Rejected',
+      ta: 'நிராகரிக்கப்பட்டது'
+    },
+    blocked: {
+      en: 'Blocked',
+      ta: 'தடைசெய்யப்பட்டது'
+    },
+    'under review': {
+      en: 'Under Review',
+      ta: 'மதிப்பாய்வில்'
+    }
   };
 
-  return map[status || 'Pending'] || status;
+  return labels[value]?.[this.currentLang] || status || '-';
 }
+
 dateText(date: string): string {
 
   if (!date) {
@@ -348,8 +373,11 @@ async ngOnChanges(changes: SimpleChanges): Promise<void> {
       return;
     }
 
-   await this.loadMasters();
-await this.loadProfile(urlId);
+
+await Promise.all([
+  this.loadMasters(),
+  this.loadProfile(urlId)
+]);
 
 const params = new URLSearchParams(window.location.search);
 const tab = params.get('tab');
@@ -360,6 +388,96 @@ if (tab === 'views') {
 }
   }
 
+async approvePendingEdit(request: any): Promise<void> {
+  if (!request?._id || request.status !== 'pending') {
+    return;
+  }
+
+  const confirmed = window.confirm(
+    'Approve these biodata changes?'
+  );
+
+  if (!confirmed) return;
+
+  try {
+    await this.http.put(
+      `${this.apiUrl}/admin/profile-edit-requests/${request._id}/approve`,
+      {},
+      this.getAdminHeaders()
+    ).toPromise();
+
+    alert('Biodata changes approved successfully');
+
+    await this.loadProfile(request.profileId);
+
+  } catch (error: any) {
+    console.error('Approve edit failed:', error);
+
+    alert(
+      error?.error?.message ||
+      'Failed to approve biodata changes'
+    );
+  }
+}
+
+async rejectPendingEdit(request: any): Promise<void> {
+  if (!request?._id || request.status !== 'pending') {
+    return;
+  }
+
+  const reviewNote = window.prompt(
+    'Enter rejection reason (optional):',
+    ''
+  );
+
+  if (reviewNote === null) return;
+
+  const confirmed = window.confirm(
+    'Are you sure you want to reject these biodata changes?'
+  );
+
+  if (!confirmed) return;
+
+  try {
+    await this.http.put(
+      `${this.apiUrl}/admin/profile-edit-requests/${request._id}/reject`,
+      { reviewNote: reviewNote.trim() },
+      this.getAdminHeaders()
+    ).toPromise();
+
+    alert('Biodata changes rejected successfully');
+
+    await this.loadProfile(request.profileId);
+
+  } catch (error: any) {
+    console.error('Reject edit failed:', error);
+
+    alert(
+      error?.error?.message ||
+      'Failed to reject biodata changes'
+    );
+  }
+}
+
+
+async loadEditHistory(profileId: string): Promise<void> {
+
+this.historyPage = 1;
+
+  try {
+    const response: any = await this.http.get(
+      `${this.apiUrl}/admin/profiles/${profileId}/edit-history`,
+      this.getAdminHeaders()
+    ).toPromise();
+
+    this.editHistory = response?.data || [];
+
+  } catch (error) {
+    console.error('Failed to load edit history:', error);
+    this.editHistory = [];
+  }
+}
+
 async loadProfile(id: string): Promise<void> {
   this.isLoading = true;
   this.cdr.detectChanges();
@@ -369,8 +487,17 @@ async loadProfile(id: string): Promise<void> {
       .get(`${this.apiUrl}/admin/profiles/${id}`, this.getAdminHeaders())
       .toPromise();
 
-    const data = response?.data;
-    let subscription: any = null;
+   
+const data = response?.data;
+
+this.editHistory = [];
+
+if (data?._id) {
+  await this.loadEditHistory(data._id);
+}
+
+let subscription: any = null;
+
 
 if (data?.userId) {
   const subResponse: any = await this.http
@@ -502,8 +629,13 @@ thisai_day: data.astrology?.thisaiDay || '0',
 rasi_chart: data.astrology?.rasiChart || [],
 amsam_chart: data.astrology?.amsamChart || [],
 
+
+about_me: data.extras?.aboutMe?.en || '',
+about_me_ta: data.extras?.aboutMe?.ta || '',
+
 partner_expectation: data.extras?.partnerExpectation?.en || '',
 partner_expectation_ta: data.extras?.partnerExpectation?.ta || '',
+
 
 profile_image_url: data.media?.profileImage || '',
 additional_image_urls: data.media?.gallery || [],
@@ -527,6 +659,81 @@ profile_view_limit: subscription?.profile_view_limit || 0
     this.cdr.detectChanges();
   }
 }
+
+get totalHistoryPages(): number {
+  return Math.max(
+    1,
+    Math.ceil(this.editHistory.length / this.historyPageSize)
+  );
+}
+
+get paginatedEditHistory(): any[] {
+  const start = (this.historyPage - 1) * this.historyPageSize;
+
+  return this.editHistory.slice(
+    start,
+    start + this.historyPageSize
+  );
+}
+
+previousHistoryPage(): void {
+  if (this.historyPage > 1) {
+    this.historyPage--;
+  }
+}
+
+nextHistoryPage(): void {
+  if (this.historyPage < this.totalHistoryPages) {
+    this.historyPage++;
+  }
+}
+
+getEditChanges(request: any): {
+  field: string;
+  before: string;
+  after: string;
+}[] {
+
+  const labels: Record<string, string> = {
+    'basic.fullName.en': 'Name (English)',
+    'basic.fullName.ta': 'Name (Tamil)',
+    'religion.caste': 'Caste',
+    'religion.subCaste.en': 'Sub Caste (English)',
+    'religion.subCaste.ta': 'Sub Caste (Tamil)',
+    'educationCareer.company.en': 'Company',
+    'astrology.dhosham': 'Dosham'
+  };
+
+  const fields: string[] = request?.changedFields || [];
+
+  const getValue = (data: any, path: string): any =>
+    path.split('.').reduce(
+      (value: any, key: string) => value?.[key],
+      data
+    );
+
+  const display = (value: any): string => {
+    if (value === null || value === undefined || value === '') {
+      return '-';
+    }
+
+    return typeof value === 'object'
+      ? JSON.stringify(value)
+      : String(value);
+  };
+
+  return fields
+    .filter(path =>
+      !path.endsWith('Id') ||
+      !fields.includes(path.slice(0, -2))
+    )
+    .map(path => ({
+      field: labels[path] || path.replace(/\./g, ' / '),
+      before: display(getValue(request.previousData, path)),
+      after: display(getValue(request.editedData, path))
+    }));
+}
+
 openViewedProfile(profileId: string): void {
   if (!profileId || !this.profile?.profile_id) return;
 

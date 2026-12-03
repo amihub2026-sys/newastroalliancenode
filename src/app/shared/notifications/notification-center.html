@@ -1,0 +1,66 @@
+<div class="notification-center">
+
+  <!-- NOTIFICATION BELL -->
+  <button
+    type="button"
+    class="notification-bell"
+    (click)="togglePanel()"
+    [attr.aria-expanded]="panelOpen"
+    aria-label="Notifications">
+
+    <span class="bell-icon">🔔</span>
+
+    <span
+      class="notification-count"
+      *ngIf="unreadCount > 0">
+      {{ unreadCount > 99 ? '99+' : unreadCount }}
+    </span>
+
+  </button>
+
+  <!-- NOTIFICATION DROPDOWN -->
+  <div
+    class="notification-dropdown"
+    *ngIf="panelOpen">
+
+    <div class="notification-header">
+      <h3>Notifications</h3>
+
+      <button
+        type="button"
+        class="close-dropdown"
+        (click)="togglePanel()">
+        ✕
+      </button>
+    </div>
+
+    <div
+      class="notification-empty"
+      *ngIf="notifications.length === 0">
+      No notifications yet
+    </div>
+
+    <div class="notification-list">
+
+      <button
+        type="button"
+        class="notification-item"
+        *ngFor="let item of notifications"
+        [class.unread]="!item.isRead"
+        (click)="openNotification(item)">
+
+        <strong>{{ item.title }}</strong>
+
+        <p>{{ item.message }}</p>
+
+        <small>
+          {{ item.createdAt | date:'medium' }}
+        </small>
+
+      </button>
+
+    </div>
+
+  </div>
+
+</div>

@@ -10,7 +10,7 @@ import {
 
 import { AuthService } from '../services/auth.service';
 import { LanguageService } from '../core/services/language.service';
-
+import { NotificationCenter } from '../shared/notifications/notification-center';
 interface AdminMenuItem {
   label: string;
   path: string;
@@ -29,7 +29,8 @@ interface AdminMenuGroup {
   imports: [
     RouterOutlet,
     RouterLink,
-    RouterLinkActive
+    RouterLinkActive,
+    NotificationCenter
   ],
   templateUrl: './admin.html',
   styleUrl: './admin.scss'

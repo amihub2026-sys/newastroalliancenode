@@ -392,28 +392,92 @@ features: {
 loadCommunityCounts(): void {
   this.communityCountsLoading = true;
 
-  const url =
+  const casteUrl =
+    `${environment.apiUrl}/masters/castes`;
+
+  const countUrl =
     `${environment.apiUrl}/profile/community-counts`;
 
+  // LOAD CASTE MASTER FROM MONGODB
   this.http.get<{
     success: boolean;
-    counts: Record<string, number>;
-  }>(url).subscribe({
-    next: (response) => {
-      console.log("Community counts:", response);
+    data: Array<{
+      _id: string;
+      nameEn: string;
+      nameTa: string;
+    }>;
+  }>(casteUrl).subscribe({
 
-      this.communityCounts = response.counts ?? {};
-      this.communityCountsLoading = false;
-      this.cdr.markForCheck();
+    next: (casteResponse) => {
+
+      // LOAD APPROVED PROFILE COUNTS
+      this.http.get<{
+        success: boolean;
+        counts: Record<string, number>;
+      }>(countUrl).subscribe({
+
+        next: (countResponse) => {
+
+          this.communityCounts =
+            countResponse.counts || {};
+
+          // BUILD COMMUNITY CARDS DYNAMICALLY
+          const dynamicCommunities =
+            (casteResponse.data || [])
+              .filter(caste => caste.nameEn?.trim())
+              .map(caste => {
+
+                const key =
+                  caste.nameEn.trim().toLowerCase();
+
+                return {
+                  nameEn: caste.nameEn,
+                  nameTa: caste.nameTa,
+                  count: this.communityCounts[key] ?? 0
+                };
+              });
+
+          // UPDATE EXISTING ARRAY
+          // WITHOUT CHANGING OTHER HOME LOGIC
+          this.communities.splice(
+            0,
+            this.communities.length,
+            ...dynamicCommunities
+          );
+
+          this.communityCountsLoading = false;
+          this.cdr.markForCheck();
+
+          console.log(
+            "Dynamic caste counts:",
+            this.communities
+          );
+        },
+
+        error: (error) => {
+          console.error(
+            "Community counts error:",
+            error
+          );
+
+          this.communityCountsLoading = false;
+          this.cdr.markForCheck();
+        }
+      });
     },
+
     error: (error) => {
-      console.error("Community counts error:", error);
-      this.communityCounts = {};
+      console.error(
+        "Caste master loading error:",
+        error
+      );
+
       this.communityCountsLoading = false;
       this.cdr.markForCheck();
     }
   });
 }
+
 
 getCommunityCount(name: string): number {
   return this.communityCounts[name.trim().toLowerCase()] ?? 0;
@@ -707,43 +771,7 @@ toggleMobileCommunities(): void {
 
 selectedCommunity: MatrimonyCommunity | null = null;
 
-readonly communities: MatrimonyCommunity[] = [
-  { nameEn: 'Chettiar', nameTa: 'செட்டியார்', count: 7107 },
-  { nameEn: 'Nadar', nameTa: 'நாடார்', count: 4604 },
-  { nameEn: 'Naidu', nameTa: 'நாயுடு', count: 4563 },
-  { nameEn: 'Vanniyar', nameTa: 'வன்னியர்', count: 4376 },
-  { nameEn: 'Pillaimar', nameTa: 'பிள்ளைமார்', count: 4312 },
-  { nameEn: 'Viswakarma', nameTa: 'விஸ்வகர்மா', count: 3078 },
-  { nameEn: 'Yadavar', nameTa: 'யாதவர்', count: 2430 },
-  { nameEn: 'Mudaliar', nameTa: 'முதலியார்', count: 2398 },
-  { nameEn: 'Agamudaiyar', nameTa: 'அகமுடையார்', count: 2164 },
-  { nameEn: 'Gounder', nameTa: 'கவுண்டர்', count: 2104 },
-  { nameEn: 'PR', nameTa: 'PR', count: 1975 },
-  { nameEn: 'Maravar', nameTa: 'மறவர்', count: 1658 },
-  { nameEn: 'Kallar', nameTa: 'கள்ளர்', count: 1558 },
-  { nameEn: 'Christian', nameTa: 'கிறிஸ்தவர்', count: 1498 },
-  { nameEn: 'PL', nameTa: 'PL', count: 1260 },
-  { nameEn: 'Muthuraja', nameTa: 'முத்துரையர்', count: 1009 },
-  { nameEn: 'Udayar', nameTa: 'உடையார்', count: 780 },
-  { nameEn: 'Reddiar', nameTa: 'ரெட்டியார்', count: 626 },
-  { nameEn: 'Veerasaivam', nameTa: 'வீரசைவம்', count: 548 },
-  { nameEn: 'Brahmin', nameTa: 'பிராமின்', count: 545 },
-  { nameEn: 'Maruthuvar', nameTa: 'மருத்துவர்', count: 530 },
-  { nameEn: 'Nayakkar', nameTa: 'நாயக்கர்', count: 405 },
-  { nameEn: 'Muslim', nameTa: 'முஸ்லிம்', count: 284 },
-  { nameEn: 'Arunthathiyar', nameTa: 'அருந்ததியர்', count: 263 },
-  { nameEn: 'Vannar', nameTa: 'வண்ணார்', count: 261 },
-  { nameEn: 'Boyer', nameTa: 'போயர்', count: 235 },
-  { nameEn: 'Vellalar', nameTa: 'வேளாளர்', count: 213 },
-  { nameEn: 'Sourashtra', nameTa: 'செளராஷ்டிரா', count: 163 },
-  { nameEn: 'Valluvar', nameTa: 'வள்ளுவர்', count: 111 },
-  { nameEn: 'Nair', nameTa: 'நாயர்', count: 84 },
-  { nameEn: 'Meenavar', nameTa: 'மீனவர்', count: 44 },
-  { nameEn: 'Kuravar', nameTa: 'குறவர்', count: 42 },
-  { nameEn: 'Kshatriya Raju', nameTa: 'சத்திரிய ராஜு', count: 10 },
-  { nameEn: 'Marathi', nameTa: 'மராட்டி', count: 5 }
-];
-
+readonly communities: MatrimonyCommunity[] = [];
 get filteredCommunities(): MatrimonyCommunity[] {
   const query = this.communitySearch
     .trim()

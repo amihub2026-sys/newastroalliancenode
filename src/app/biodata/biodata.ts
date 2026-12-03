@@ -2181,7 +2181,13 @@ async loadExistingBiodata(): Promise<void> {
       );
     }
 
-const data = res?.data;
+const data =
+  !this.isAdminBiodataMode() && res?.pendingEdit?.editedData
+    ? {
+        ...res.data,
+        ...res.pendingEdit.editedData
+      }
+    : res?.data;
 
 if (!data) {
   const user = this.getStoredLoggedInUser();
