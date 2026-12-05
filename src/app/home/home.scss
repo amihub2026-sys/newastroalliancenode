@@ -1699,3 +1699,42 @@
     margin-bottom: 20px !important;
   }
 }
+/* HOME COMMUNITY - BOYS AND GIRLS COUNTS */
+
+.astro-community-card .community-gender-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.astro-community-card .community-gender-stat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 5px;
+  min-width: 0;
+  padding: 8px 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.astro-community-card .community-gender-stat.boys {
+  color: #2459a6;
+}
+
+.astro-community-card .community-gender-stat.girls {
+  color: #a82e68;
+}
+
+.astro-community-card .community-gender-stat strong {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.astro-community-card .community-gender-stat small {
+  font-size: 12px;
+  font-weight: 600;
+}

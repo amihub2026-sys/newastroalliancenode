@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LanguageService } from '../core/services/language.service';
 import { AstroService } from '../services/astro.service';
+import { MasterService } from '../services/master.service';
 import { SnackbarService } from '../shared/snackbar.service';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -99,6 +100,7 @@ export class ProfileView implements OnInit {
   router = inject(Router);
   cdr = inject(ChangeDetectorRef);
   astroService = inject(AstroService);
+  masterService = inject(MasterService);
 snackbar = inject(SnackbarService);
 http = inject(HttpClient);
 apiUrl = environment.apiUrl;
@@ -212,12 +214,26 @@ showPrevPhoto() {
     this.unlocked = false;
    
     this.selectedPlan = params.get('selectedPlan') || '';
-    this.selectedProfileId = (
+
+this.selectedProfileId = (
   this.route.snapshot.paramMap.get('code') ||
   params.get('profileId') ||
   ''
 ).trim();
-    await this.loadProfile();
+
+// Remove the long search-state parameter from the URL.
+// Preserve other query parameters and browser history.
+if (params.has('s')) {
+  await this.router.navigate([], {
+    relativeTo: this.route,
+    queryParams: { s: null },
+    queryParamsHandling: 'merge',
+    replaceUrl: true
+  });
+}
+
+await this.loadProfile();
+
    if (typeof window !== 'undefined') {
   (window as any).activeProfileViewComponent = this;
 }
@@ -533,13 +549,41 @@ address: {
 },
 
 city: {
-  en: row.address?.city || row.city_text || '',
-  ta: row.address?.city || row.city_text_ta || row.city_text || ''
+  en:
+    row.address?.city?.en ||
+    row.city_text ||
+    (typeof row.address?.city === 'string'
+      ? row.address.city
+      : row.address?.city?.ta) ||
+    '',
+
+  ta:
+    row.address?.city?.ta ||
+    row.city_text_ta ||
+    (typeof row.address?.city === 'string'
+      ? row.address.city
+      : row.address?.city?.en) ||
+    row.city_text ||
+    ''
 },
 
 state: {
-  en: row.address?.state || row.state_text || '',
-  ta: row.address?.state || row.state_text_ta || row.state_text || ''
+  en:
+    row.address?.state?.en ||
+    row.state_text ||
+    (typeof row.address?.state === 'string'
+      ? row.address.state
+      : row.address?.state?.ta) ||
+    '',
+
+  ta:
+    row.address?.state?.ta ||
+    row.state_text_ta ||
+    (typeof row.address?.state === 'string'
+      ? row.address.state
+      : row.address?.state?.en) ||
+    row.state_text ||
+    ''
 },
 
 country: {
@@ -548,20 +592,22 @@ country: {
 },
 horoscopeImage: row.astrology?.horoscopeFile || row.horoscope_file_url || '',
 
+
 rasi: {
-  en: row.astrology?.rasi || row.rasi_text || '',
-  ta: row.astrology?.rasi || row.rasi_text_ta || row.rasi_text || ''
+  en: row.astrology?.rasiId?.nameEn || row.astrology?.rasi || row.rasi_text || '',
+  ta: row.astrology?.rasiId?.nameTa || row.astrology?.rasi || row.rasi_text || ''
 },
 
 nakshatra: {
-  en: row.astrology?.nakshatra || row.nakshatra_text || '',
-  ta: row.astrology?.nakshatra || row.nakshatra_text_ta || row.nakshatra_text || ''
+  en: row.astrology?.nakshatraId?.nameEn || row.astrology?.nakshatra || row.nakshatra_text || '',
+  ta: row.astrology?.nakshatraId?.nameTa || row.astrology?.nakshatra || row.nakshatra_text || ''
 },
 
 lagnam: {
-  en: row.astrology?.lagnam || row.lagnam_text || '',
-  ta: row.astrology?.lagnam || row.lagnam_text_ta || row.lagnam_text || ''
+  en: row.astrology?.lagnamId?.nameEn || row.astrology?.lagnam || row.lagnam_text || '',
+  ta: row.astrology?.lagnamId?.nameTa || row.astrology?.lagnam || row.lagnam_text || ''
 },
+
 
 gothram: {
   en: row.religion?.gothram?.en || row.gothram || '',
@@ -570,14 +616,20 @@ gothram: {
 
 dhosham: {
   en: row.astrology?.dhosham || row.dhosham_text || '',
-  ta: row.astrology?.dhosham || row.dhosham_text_ta || row.dhosham_text || ''
+  ta: row.astrology?.dhosham?.ta || row.dhosham_text_ta || (typeof row.astrology?.dhosham === 'string' ? row.astrology.dhosham : row.astrology?.dhosham?.en) || row.dhosham_text || ''
 },
 
 birthTime: row.basic?.birthTime || row.birth_time || '',
 
 birthPlace: {
   en: this.textValue(row.astrology?.birthPlace || row.birth_place),
-  ta: this.textValue(row.astrology?.birthPlace || row.birth_place)
+  ta: row.astrology?.birthPlace?.ta ||
+      row.birth_place_ta ||
+      (typeof row.astrology?.birthPlace === 'string'
+        ? row.astrology.birthPlace
+        : row.astrology?.birthPlace?.en) ||
+      row.birth_place ||
+      ''
 },
 
 thisai: {
@@ -590,8 +642,12 @@ thisai: {
         ? `${row.astrology?.thisaiYear || '00'} Y ${row.astrology?.thisaiMonth || '00'} M ${row.astrology?.thisaiDay || '00'} D`
         : ''
     ),
-  ta:
-    this.textValue(row.astrology?.thisai) ||
+ta:
+  row.astrology?.thisai?.ta ||
+  row.thisai_ta ||
+  (typeof row.astrology?.thisai === 'string'
+    ? row.astrology.thisai
+    : row.astrology?.thisai?.en) ||
     (
       row.astrology?.thisaiYear ||
       row.astrology?.thisaiMonth ||
@@ -601,9 +657,20 @@ thisai: {
     )
 },
 
+
 thisaiIruppu: {
-  en: row.astrology?.thisaiIruppu || row.thisai_iruppu || '',
-  ta: row.astrology?.thisaiIruppu || row.thisai_iruppu_ta || row.thisai_iruppu || ''
+  en:
+    row.astrology?.thisaiIruppuId?.nameEn ||
+    row.astrology?.thisaiIruppu ||
+    row.thisai_iruppu ||
+    '',
+
+  ta:
+    row.astrology?.thisaiIruppuId?.nameTa ||
+    row.thisai_iruppu_ta ||
+    row.astrology?.thisaiIruppu ||
+    row.thisai_iruppu ||
+    ''
 },
 
 paatham: {
@@ -926,7 +993,9 @@ private async recordProfileView(viewedProfileId: string): Promise<void> {
   try {
     await firstValueFrom(
       this.http.post(
-        `${this.apiUrl}/profile-view`,
+        
+`${this.apiUrl}/profile-views`,
+
         { viewedProfileId },
         { headers: this.getMemberHeaders() }
       )
@@ -934,6 +1003,46 @@ private async recordProfileView(viewedProfileId: string): Promise<void> {
   } catch (error) {
     console.error('Profile view history error:', error);
   }
+}
+
+private async loadFreeShortlistPreview(): Promise<boolean> {
+  const response: any = await firstValueFrom(
+    this.http.get<any>(`${this.apiUrl}/profile`)
+      .pipe(timeout(10000))
+  );
+
+  const rows = Array.isArray(response?.data)
+    ? response.data
+    : [];
+
+  const row = rows.find(
+    (item: any) =>
+      String(item.profile_code || '').toLowerCase() ===
+      this.selectedProfileId.toLowerCase()
+  );
+
+  if (!row?.profile_id) return false;
+
+  this.loadedProfileRow = { _id: row.profile_id };
+
+  // Only publicly permitted profile information
+  this.profile = this.mapRowToProfile({
+    profile_code: row.profile_code,
+    profile_image_url: row.profile_image_url,
+    full_name: row.full_name,
+    full_name_ta: row.full_name_ta,
+    age: row.age,
+    gender_text: row.gender_text,
+    marital_status_text: row.marital_status_text,
+    religion_text: row.religion_text,
+    caste_text: row.caste_text,
+    city_text: row.city_text
+  });
+
+  this.unlocked = false;
+  this.contactUnlocked = false;
+
+  return true;
 }
 
   async loadProfile(): Promise<void> {
@@ -1007,15 +1116,65 @@ this.snackbar.warning(
 
 // Backend has authorized the full profile.
 const data = res.profile;
+console.log('TAMIL VALUE CHECK', {
+  rasi: data.astrology?.rasi,
+  rasiTamil: data.rasi_text_ta,
+  nakshatra: data.astrology?.nakshatra,   
+  nakshatraTamil: data.nakshatra_text_ta,
+  lagnam: data.astrology?.lagnam,
+  lagnamTamil: data.lagnam_text_ta,
+  thisaiIruppu: data.astrology?.thisaiIruppu,
+  thisaiIruppuTamil: data.thisai_iruppu_ta
+});
 
 this.unlocked = true;
 this.contactUnlocked = res.contactUnlocked === true;
 
+
 this.loadedProfileRow = data;
 this.profile = this.mapRowToProfile(data);
+
+// Get the existing English/Tamil values from the master database.
+const thisaiValue = String(
+  data.astrology?.thisaiIruppu || ''
+).trim();
+
+if (thisaiValue) {
+  try {
+    const result: any = await firstValueFrom(
+      this.masterService.getThisaiIruppus()
+    );
+
+    const options = Array.isArray(result?.data)
+      ? result.data
+      : [];
+
+    const savedId = data.astrology?.thisaiIruppuId;
+
+    const selected = options.find((item: any) =>
+      (
+        savedId &&
+        String(item._id) === String(savedId?._id || savedId)
+      ) ||
+      String(item.nameEn || '').trim().toLowerCase() ===
+        thisaiValue.toLowerCase()
+    );
+
+    if (selected && this.profile) {
+      this.profile.thisaiIruppu = {
+        en: selected.nameEn || thisaiValue,
+        ta: selected.nameTa || selected.nameEn || thisaiValue
+      };
+    }
+  } catch (error) {
+    console.warn('Thisai Iruppu master lookup failed', error);
+  }
+}
+
 if (data._id) {
   await this.recordProfileView(String(data._id));
 }
+
 // await this.loadAstroMatch();
 await this.checkInterest();
 await this.checkShortlist();
@@ -1039,9 +1198,31 @@ this.snackbar.warning(
     ? 'மெம்பர்ஷிப் பிளானை சரிபார்க்கவும்'
     : 'Check your membership'
 );
-    // Paid endpoint rejected access: fall back to the non-paid basic preview.
+   
+    // Allow free shortlist preview only when no plan is active.
+    if (error?.error?.code === 'NO_ACTIVE_PLAN') {
+      try {
+        const loaded = await this.loadFreeShortlistPreview();
+
+        if (loaded) {
+          // Check whether this profile was already shortlisted.
+          try {
+            await this.checkShortlist();
+          } catch (checkError) {
+            console.warn('Shortlist status check failed', checkError);
+          }
+
+          return;
+        }
+      } catch (previewError) {
+        console.error('Free shortlist preview failed', previewError);
+      }
+    }
+
+    // Keep the existing fallback for other cases.
     this.router.navigate(['/free-profile', this.selectedProfileId]);
     return;
+
   }
 
   this.snackbar.error(
@@ -1353,9 +1534,10 @@ async shortlistProfile(): Promise<void> {
     : 'Added to favourites!'
 );
     this.cdr.detectChanges();
-  } catch (error: any) {
-    this.alreadyShortlisted = true;
-    this.snackbar.warning(
+ 
+} catch (error: any) {
+  this.snackbar.warning(
+
   this.currentLang === 'ta'
     ? 'இந்த வரன் பிடித்த வரன்கள் பட்டியலில் சேர்க்கப்பட்டுள்ளதா என்பதை சரிபார்க்கவும். சேர்க்கப்படவில்லை என்றால் மீண்டும் முயற்சி செய்யுங்கள்.'
     : 'Please check whether this profile is already in your favourites. If it is not listed, please try again.',

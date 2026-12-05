@@ -412,9 +412,19 @@
           [filters]="memberSearchFilters"
           [options]="memberFilterOptions"
           [facetProfiles]="memberFilterProfiles"
-          [lang]="currentLang === 'ta' ? 'ta' : 'en'"
-          (filtersChange)="onMemberFiltersChange($event)"
-          (closeRequested)="mobileFilterOpen = false"
+          
+  [lang]="currentLang === 'ta' ? 'ta' : 'en'"
+
+  [showRemarriageFilters]="sidebarFilter === 'remarriage'"
+  [remarriageReasonFilter]="remarriageReasonFilter"
+  [remarriageChildrenFilter]="remarriageChildrenFilter"
+
+  (remarriageReasonFilterChange)="remarriageReasonFilter = $event; currentPage = 1"
+  (remarriageChildrenFilterChange)="remarriageChildrenFilter = $event; currentPage = 1"
+
+  (filtersChange)="onMemberFiltersChange($event)"
+  (closeRequested)="mobileFilterOpen = false"
+
         >
         </app-public-search-filters>
 
@@ -529,16 +539,39 @@
     filteredProfiles.length > 0
   "
 >
-<app-public-card
+
+<div
   *ngFor="
     let profile of paginatedProfiles;
     trackBy: trackByProfile
   "
-  [profile]="toPublicCardProfile(profile)"
-  [returnState]="returnState"
-  searchRoute="profiles"
+  class="aa-history-card-wrap"
+  style="min-width: 0;"
 >
-</app-public-card>
+  <app-public-card
+    [profile]="toPublicCardProfile(profile)"
+    [returnState]="returnState"
+    searchRoute="profiles"
+  >
+  </app-public-card>
+
+
+<span
+  *ngIf="
+    sidebarFilter === 'viewedByYou' &&
+    (contactRevealedIds || []).includes(profile.id)
+  "
+  style="display:inline-block; margin-top:8px; padding:6px 12px; border-radius:6px; font-size:13px; font-weight:600; background:#e8f5e9; color:#237a3b;"
+>
+  {{
+    currentLang === 'ta'
+      ? 'சுயவிவரம் திறக்கப்பட்டது'
+      : 'Profile Unlocked'
+  }}
+</span>
+
+</div>
+
 
       </div>
 

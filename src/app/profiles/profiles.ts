@@ -37,6 +37,9 @@ interface LangText {
 interface ProfileItem {
   country: string;
 noCastePreference: boolean | null;
+
+childrenStatus: boolean | null;
+secondMarriageReason: string;
   profileId: string;
   id: string;
   userId: string;
@@ -97,6 +100,10 @@ profilesService = inject(ProfilesService);
   isLoading = false;
   isRestoringCachedView = false;
   sidebarFilter = 'all';
+
+remarriageReasonFilter: 'all' | 'divorced' | 'widowed' = 'all';
+
+remarriageChildrenFilter: 'all' | 'yes' | 'no' = 'all';
 
 ageFromOptions:number[] = [];
 
@@ -345,6 +352,12 @@ userCaste = '';
 userRasi = '';
 userNakshatra = '';
   shortlistedByYouIds: string[] = [];
+
+viewedByYouIds: string[] = [];
+
+contactRevealedIds: string[] = [];
+
+whoViewedMeIds: string[] = [];
 
 showBiodataPopup = true;
 showApprovalMessage = false;
@@ -720,16 +733,163 @@ async ngOnInit(): Promise<void> {
       ? requestedTab
       : 'browse';
 
+
 this.sidebarFilter = 'all';
 this.resetFilters();
 
-// Restore previous page and filters after reset
+
+ // Restore previous page and filters after reset
 this.restoreReturnState();
 
 if (!this.isBrowser) return;
 
+// Do not restore an old Shortlist filter
+// when opening the normal Profiles page.
+const queryParams =
+  this.router.parseUrl(this.router.url).queryParams;
+
+if (
+  !queryParams['category'] &&
+  !queryParams['s'] &&
+  (
+    this.sidebarFilter === 'shortlistedByYou' ||
+    this.sidebarFilter === 'shortlistedMe'
+  )
+) {
+  this.sidebarFilter = 'all';
+  this.currentPage = 1;
+
+  sessionStorage.removeItem(
+    this.getUserStorageKey('astro_profiles_return_state')
+  );
+}
+
+
+// ==========================================
+// DASHBOARD - SHORTLISTED BY ME
+// ==========================================
+
+const dashboardCategory =
+  this.router.parseUrl(this.router.url)
+    .queryParams['category'];
+
+
+if (
+  dashboardCategory === 'shortlisted-by-you' ||
+  dashboardCategory === 'shortlisted-me'
+) {
+  this.sidebarFilter =
+    dashboardCategory === 'shortlisted-by-you'
+      ? 'shortlistedByYou'
+      : 'shortlistedMe';
+
+  this.currentPage = 1;
+
+  sessionStorage.removeItem(
+    this.getUserStorageKey('astro_profiles_scroll')
+  );
+}
+
+ // ==========================================
+ // DASHBOARD - VIEW HISTORY NAVIGATION
+ // ==========================================
+
+if (
+  dashboardCategory === 'viewed-by-you' ||
+  dashboardCategory === 'viewed-by-me' ||
+  dashboardCategory === 'who-viewed-me'
+) {
+  this.sidebarFilter =
+    dashboardCategory === 'who-viewed-me'
+      ? 'whoViewedMe'
+      : 'viewedByYou';
+
+  this.currentPage = 1;
+
+  sessionStorage.removeItem(
+    this.getUserStorageKey('astro_profiles_scroll')
+  );
+}
+
+if (dashboardCategory === 'no-caste') {
+  this.resetFilters();
+  this.memberSearchFilters.noCastePreferenceOnly = true;
+  this.sidebarFilter = 'all';
+  this.currentPage = 1;
+}
+
+if (dashboardCategory === 'remarriage') {
+  this.resetFilters();
+  this.sidebarFilter = 'remarriage';
+  this.currentPage = 1;
+}
+
+
+  // ==========================================
+  // OTHER COMMUNITY PROFILES NAVIGATION
+  // ==========================================
+
+  if (dashboardCategory === 'other-community') {
+
+    const selectedCaste = String(
+      queryParams['caste'] || ''
+    ).trim();
+
+    const selectedGender = String(
+      queryParams['gender'] || ''
+    ).trim().toLowerCase();
+
+    if (
+      selectedCaste &&
+      (selectedGender === 'male' ||
+       selectedGender === 'female')
+    ) {
+
+      // Clear previous search filters.
+      this.resetFilters();
+
+      // Open normal profile browsing.
+      this.activeTab = 'browse';
+      this.sidebarFilter = 'all';
+
+      // Apply selected community and gender.
+      this.filters.caste = selectedCaste;
+      this.filters.gender = selectedGender;
+
+      this.appliedFilters = {
+        ...this.filters
+      };
+
+      // Synchronize existing search sidebar.
+      this.memberSearchFilters = {
+        ...this.memberSearchFilters,
+        caste: selectedCaste,
+        gender: selectedGender
+      };
+
+      this.currentPage = 1;
+
+      // Do not restore an old scroll or search state.
+      sessionStorage.removeItem(
+        this.getUserStorageKey(
+          'astro_profiles_scroll'
+        )
+      );
+
+      sessionStorage.removeItem(
+        this.getUserStorageKey(
+          'astro_profiles_return_state'
+        )
+      );
+    }
+  }
+
+// ==========================================
+// EXISTING CACHE LOGIC - KEEP UNCHANGED
+// ==========================================
 
 const cachedView = Profiles.memberViewCache;
+
 
 const currentUserId =
   String(this.getLoggedInUserId() || '');
@@ -825,9 +985,33 @@ const optionsPromise = Promise.allSettled([
   // Logged-in gender and profile ID are required
   // to exclude the user's own profile and show
   // only opposite-gender matches.
-  if (this.isLoggedIn) {
-    await this.loadLoggedInUserProfile();
+ 
+if (this.isLoggedIn) {
+  await this.loadLoggedInUserProfile();
+
+  // Default to own caste on a fresh normal Profiles visit.
+  // Keep Dashboard selections and saved return state intact.
+  const currentParams =
+    this.router.parseUrl(this.router.url).queryParams;
+
+  const returningToProfiles =
+    !!currentParams['s'] ||
+    sessionStorage.getItem(
+      this.getUserStorageKey('astro_profiles_scroll')
+    ) !== null;
+
+  if (
+    this.activeTab === 'browse' &&
+    this.sidebarFilter === 'all' &&
+    !currentParams['category'] &&
+    !returningToProfiles &&
+    String(this.userCaste || '').trim()
+  ) {
+    this.resetFilters();
+    this.currentPage = 1;
   }
+}
+
 
   // Load the actual matches without waiting
   // for all dropdown filter tables.
@@ -901,14 +1085,18 @@ if (canViewProfiles) {
     }
   });
 
-  if (this.isLoggedIn) {
-    void Promise.allSettled([
-      this.loadLikedProfiles(),
-      this.loadLikedMeProfiles(),
-      this.loadShortlistedByYou(),
-      this.loadShortlistedMe()
-    ]);
-  }
+
+if (this.isLoggedIn) {
+  void Promise.allSettled([
+    this.loadLikedProfiles(),
+    this.loadLikedMeProfiles(),
+    this.loadShortlistedByYou(),
+    this.loadShortlistedMe(),
+    this.loadViewedByMe(),
+    this.loadWhoViewedMe()
+  ]);
+}
+
 }
 
 
@@ -1658,8 +1846,32 @@ noCastePreference: (() => {
   return null;
 })(),
 
+childrenStatus: (() => {
+  const value =
+    row.personal?.childrenStatus ??
+    row.children_status ??
+    row.childrenStatus;
+
+  if (value === true || value === 1 ||
+      ['yes', 'true', '1'].includes(String(value).toLowerCase())) {
+    return true;
+  }
+
+  if (value === false || value === 0 ||
+      ['no', 'false', '0'].includes(String(value).toLowerCase())) {
+    return false;
+  }
+
+
+  return null;
+})(),
+
+secondMarriageReason: String(
+  row.second_marriage_reason || ''
+).trim(),
 
 education: await this.makeLangText(
+
   row.education_text || '-',
   row.education_text_ta || this.getTamilProfileValue('education', row.education_text)
 ),
@@ -1878,6 +2090,69 @@ error
 
 }
 
+// ==========================================
+// VIEWED BY ME — USER SIDE ONLY
+// ==========================================
+
+async loadViewedByMe(): Promise<void> {
+  const userId = this.getLoggedInUserId();
+
+  if (!userId) return;
+
+  try {
+    const res: any = await this.profilesService
+      .getViewedByMe(userId)
+      .toPromise();
+
+
+this.viewedByYouIds = (res?.data || [])
+  .map((item: any) =>
+    String(item.profile_code || '').trim()
+  )
+  .filter(Boolean);
+
+this.contactRevealedIds = (res?.data || [])
+  .filter((item: any) => item.contactUnlocked === true)
+  .map((item: any) =>
+    String(item.profile_code || '').trim()
+  )
+  .filter(Boolean);
+
+this.cdr.detectChanges();
+
+
+  } catch (error) {
+    console.error('Viewed by me error:', error);
+  }
+}
+
+ // ==========================================
+ // WHO VIEWED ME — USER SIDE ONLY
+ // ==========================================
+
+async loadWhoViewedMe(): Promise<void> {
+  const profileId = this.loggedInProfileId;
+
+  if (!profileId) return;
+
+  try {
+    const res: any = await this.profilesService
+      .getWhoViewedMe(profileId)
+      .toPromise();
+
+    this.whoViewedMeIds = (res?.data || [])
+      .map((item: any) =>
+        String(item.profile_code || '').trim()
+      )
+      .filter(Boolean);
+
+    this.cdr.detectChanges();
+
+  } catch (error) {
+    console.error('Who viewed me error:', error);
+  }
+}
+
 async loadShortlistedByYou(){
 
 const userId = this.getLoggedInUserId();
@@ -2010,10 +2285,12 @@ loadMoreProfilesAfterScroll(): void {
   }, 100);
 }
   applySidebarFilter(type: string): void {
-    const protectedFilters = [
+
+const protectedFilters = [
   'liked',
   'shortlistedMe',
   'viewedByYou',
+  'whoViewedMe',
   'mutual',
   'lookingForYou'
 ];
@@ -2212,12 +2489,22 @@ motherTongue: '',
   get filteredProfiles(): ProfileItem[] {
     const radius = this.appliedFilters.radius;
 const userLat = this.userLat;
-const userLng = this.userLng;
-if (this.sidebarFilter === 'shortlistedMe') {
+
+if (this.sidebarFilter === 'whoViewedMe') {
   return this.profiles.filter(profile =>
-    this.shortlistedMeUserIds.includes(profile.userId)
+    this.whoViewedMeIds.includes(profile.id)
   );
 }
+
+const userLng = this.userLng;
+
+if (this.sidebarFilter === 'shortlistedMe') {
+  
+  return this.profiles.filter(profile =>
+    this.shortlistedMeUserIds.includes(profile.id)
+  );
+}
+
 if (this.sidebarFilter === 'shortlistedByYou') {
   return this.profiles.filter(profile =>
     this.shortlistedByYouIds.includes(profile.id)
@@ -2338,6 +2625,38 @@ matchesAgeTo
     const sidebarFiltered = result.filter((profile) => {
       if (this.sidebarFilter === 'all') return true;
 
+
+if (this.sidebarFilter === 'remarriage') {
+  const status = this.normalizeText(profile.maritalStatus.en);
+
+  const isRemarriage = [
+    'second marriage',
+    'divorced',
+    'widowed'
+  ].includes(status);
+
+
+const reason = this.normalizeText(profile.secondMarriageReason);
+
+const matchesReason =
+  this.remarriageReasonFilter === 'all' ||
+  (this.remarriageReasonFilter === 'divorced' &&
+    reason.startsWith('divorc')) ||
+  (this.remarriageReasonFilter === 'widowed' &&
+    reason.startsWith('widow'));
+
+
+  const matchesChildren =
+    this.remarriageChildrenFilter === 'all' ||
+    (this.remarriageChildrenFilter === 'yes'
+      ? profile.childrenStatus === true
+      : profile.childrenStatus === false);
+
+  return isRemarriage && matchesReason && matchesChildren;
+}
+
+
+
  if (this.sidebarFilter === 'liked') {
   return profile.liked === true;
 }
@@ -2346,15 +2665,14 @@ matchesAgeTo
  return this.shortlistedMeUserIds.includes(profile.id);
 }
 
-      if (this.sidebarFilter === 'viewedByYou' || this.sidebarFilter === 'viewed') {
-        if (!this.isBrowser) return false;
+     
+if (
+  this.sidebarFilter === 'viewedByYou' ||
+  this.sidebarFilter === 'viewed'
+) {
+  return this.viewedByYouIds.includes(profile.id);
+}
 
-        const viewedIds = JSON.parse(
-          localStorage.getItem(this.getUserStorageKey('tm_viewed_profiles')) || '[]'
-        ) as string[];
-
-        return viewedIds.includes(profile.id);
-      }
 
       if (this.sidebarFilter === 'newlyJoined') {
         
@@ -2917,6 +3235,27 @@ this.searchTerms = {
   radius: ''
 };
    
+// Reset to the default caste for this page.
+const params =
+  this.router.parseUrl(this.router.url).queryParams;
+
+const category = String(params['category'] || '');
+
+const defaultCaste =
+  this.isLoggedIn && this.activeTab === 'browse'
+    ? category === 'other-community'
+      ? String(params['caste'] || '').trim()
+      : !category
+        ? String(this.userCaste || '').trim()
+        : ''
+    : '';
+
+if (defaultCaste) {
+  this.filters.caste = defaultCaste;
+  this.appliedFilters.caste = defaultCaste;
+  this.memberSearchFilters.caste = defaultCaste;
+}
+
 this.mobileFilterOpen = false;
 this.cdr.detectChanges();
 
@@ -2959,6 +3298,9 @@ async likeProfile(profile: ProfileItem): Promise<void> {
     const res: any = await this.profilesService
       .toggleLike(userId, profile.userId)
       .toPromise();
+
+      console.log('WHO SHORTLISTED ME:', res);
+console.log('RECEIVED PROFILE CODES:', this.shortlistedMeUserIds);
 
     profile.liked = res.liked;
 

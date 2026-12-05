@@ -59,9 +59,13 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
   communitySearch = '';
 
   communityCounts: Record<string, number> = {};
+  communityGenderCounts: Record<string, {
+  boys: number;
+  girls: number;
+}> = {};
 
   communityCountsLoading = false;
-
+memberGender: 'male' | 'female' | '' = '';
   private platformId = inject(PLATFORM_ID);
   private isBrowser = isPlatformBrowser(this.platformId);
   private router = inject(Router);
@@ -389,7 +393,9 @@ features: {
    */
   
 
+
 loadCommunityCounts(): void {
+
   this.communityCountsLoading = true;
 
   const casteUrl =
@@ -398,7 +404,10 @@ loadCommunityCounts(): void {
   const countUrl =
     `${environment.apiUrl}/profile/community-counts`;
 
-  // LOAD CASTE MASTER FROM MONGODB
+  // ==========================================
+  // STEP 1: LOAD CASTE MASTER
+  // ==========================================
+
   this.http.get<{
     success: boolean;
     data: Array<{
@@ -410,25 +419,43 @@ loadCommunityCounts(): void {
 
     next: (casteResponse) => {
 
-      // LOAD APPROVED PROFILE COUNTS
+      // ==========================================
+      // STEP 2: LOAD COMMUNITY + GENDER COUNTS
+      // ==========================================
+
       this.http.get<{
         success: boolean;
         counts: Record<string, number>;
+        genderCounts: Record<string, {
+          boys: number;
+          girls: number;
+        }>;
       }>(countUrl).subscribe({
 
         next: (countResponse) => {
 
+          // EXISTING TOTAL COUNTS
           this.communityCounts =
             countResponse.counts || {};
 
-          // BUILD COMMUNITY CARDS DYNAMICALLY
+          // NEW BOYS AND GIRLS COUNTS
+          this.communityGenderCounts =
+            countResponse.genderCounts || {};
+
+          // ==========================================
+          // BUILD DYNAMIC COMMUNITY CARDS
+          // ==========================================
+
           const dynamicCommunities =
             (casteResponse.data || [])
               .filter(caste => caste.nameEn?.trim())
               .map(caste => {
 
-                const key =
-                  caste.nameEn.trim().toLowerCase();
+                const key = caste.nameEn
+                  .normalize('NFKC')
+                  .trim()
+                  .replace(/\s+/g, ' ')
+                  .toLowerCase();
 
                 return {
                   nameEn: caste.nameEn,
@@ -437,8 +464,7 @@ loadCommunityCounts(): void {
                 };
               });
 
-          // UPDATE EXISTING ARRAY
-          // WITHOUT CHANGING OTHER HOME LOGIC
+          // PRESERVE EXISTING COMMUNITY ARRAY
           this.communities.splice(
             0,
             this.communities.length,
@@ -446,36 +472,44 @@ loadCommunityCounts(): void {
           );
 
           this.communityCountsLoading = false;
+
           this.cdr.markForCheck();
 
           console.log(
-            "Dynamic caste counts:",
+            'Dynamic community counts:',
             this.communities
           );
+
         },
 
         error: (error) => {
+
           console.error(
-            "Community counts error:",
+            'Community counts error:',
             error
           );
 
           this.communityCountsLoading = false;
           this.cdr.markForCheck();
         }
+
       });
+
     },
 
     error: (error) => {
+
       console.error(
-        "Caste master loading error:",
+        'Caste master loading error:',
         error
       );
 
       this.communityCountsLoading = false;
       this.cdr.markForCheck();
     }
+
   });
+
 }
 
 
@@ -485,6 +519,64 @@ getCommunityCount(name: string): number {
 
 
   
+getCommunityGenderCount(
+  name: string,
+  gender: 'boys' | 'girls'
+): number {
+
+  const key = String(name || '')
+    .normalize('NFKC')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+
+  return this.communityGenderCounts[key]?.[gender] ?? 0;
+}
+
+  // ==========================================
+  // HOME - OPPOSITE GENDER AFTER LOGIN
+  // ==========================================
+
+  get isMemberLoggedIn(): boolean {
+    return this.auth.isLoggedIn();
+  }
+
+  // Show boys to guests and female members only.
+  get showHomeBoys(): boolean {
+    return !this.isMemberLoggedIn ||
+      this.memberGender === 'female';
+  }
+
+  // Show girls to guests and male members only.
+  get showHomeGirls(): boolean {
+    return !this.isMemberLoggedIn ||
+      this.memberGender === 'male';
+  }
+
+  // Community card navigation.
+  getCommunityQueryParams(
+    casteName: string
+  ): Record<string, string> {
+
+    if (
+      this.isMemberLoggedIn &&
+      this.searchRoute === '/profiles' &&
+      this.memberGender
+    ) {
+      return {
+        category: 'other-community',
+        caste: casteName,
+        gender: this.memberGender === 'male'
+          ? 'female'
+          : 'male'
+      };
+    }
+
+    return {
+      caste: casteName
+    };
+  }
+
 ngOnInit(): void {
 
   if (!this.isBrowser) {
@@ -505,6 +597,18 @@ if (this.auth.isLoggedIn()) {
     .subscribe({
       next: (res: any) => {
         if (localStorage.getItem('matrimony_token') !== token) return;
+
+      // GET LOGGED-IN MEMBER GENDER
+      const gender = String(
+        res?.data?.gender || ''
+      ).trim().toLowerCase();
+
+      this.memberGender =
+        gender === 'male' || gender === 'ஆண்'
+          ? 'male'
+          : gender === 'female' || gender === 'பெண்'
+            ? 'female'
+            : '';
 
         const approved =
           res?.success === true &&

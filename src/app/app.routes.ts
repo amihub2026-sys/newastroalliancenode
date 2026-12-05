@@ -17,6 +17,15 @@ export const routes: Routes = [
       .then(m => m.ProfileView)
 },
   { path: 'dashboard', canActivate:[authGuard], loadComponent:()=>import('./member-dashboard/member-dashboard').then(m=>m.MemberDashboard) },
+
+{
+  path: 'other-community-profiles',
+  canActivate: [authGuard],
+  loadComponent: () =>
+    import('./other-community-profiles/other-community-profiles')
+      .then(m => m.OtherCommunityProfiles)
+},
+
   { path: 'registration-submitted', loadComponent: () => import('./registration-submitted/registration-submitted').then(m => m.RegistrationSubmitted) },
 
   { path: 'login', loadComponent: () => import('./login/login').then(m => m.Login) },

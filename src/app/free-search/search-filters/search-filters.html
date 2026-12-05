@@ -110,6 +110,49 @@
       </select>
     </label>
 
+    <!-- SECOND MARRIAGE: REASON AND CHILDREN -->
+    <ng-container *ngIf="mode === 'member' && showRemarriageFilters">
+
+      <label>
+        {{ text('Reason', 'காரணம்') }}
+
+        <select
+          [ngModel]="remarriageReasonFilter"
+          (ngModelChange)="remarriageReasonFilterChange.emit($event)"
+        >
+          <option value="all">
+            {{ text('All Reasons', 'அனைத்து காரணங்களும்') }}
+          </option>
+          <option value="divorced">
+            {{ text('Divorced', 'விவாகரத்து') }}
+          </option>
+          <option value="widowed">
+            {{ text('Widowed', 'துணையை இழந்தவர்') }}
+          </option>
+        </select>
+      </label>
+
+      <label>
+        {{ text('Children', 'குழந்தைகள்') }}
+
+        <select
+          [ngModel]="remarriageChildrenFilter"
+          (ngModelChange)="remarriageChildrenFilterChange.emit($event)"
+        >
+          <option value="all">
+            {{ text('All', 'அனைத்தும்') }}
+          </option>
+          <option value="yes">
+            {{ text('Yes', 'ஆம்') }}
+          </option>
+          <option value="no">
+            {{ text('No', 'இல்லை') }}
+          </option>
+        </select>
+      </label>
+
+    </ng-container>
+
     <label class="inline-check">
       <input
         type="checkbox"

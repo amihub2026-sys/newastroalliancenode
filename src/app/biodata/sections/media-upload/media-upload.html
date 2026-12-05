@@ -100,14 +100,16 @@
               {{ tr.labels.removeAll }}
             </button>
 
-            <button
-              type="button"
-              class="remove-btn"
-              *ngIf="selectedVideo"
-              (click)="removeVideo.emit()"
-            >
-              {{ tr.labels.remove }}
-            </button>
+          
+<button
+  type="button"
+  class="remove-btn"
+  *ngIf="videoPreviewUrl || selectedVideo"
+  (click)="removeVideo.emit()"
+>
+  {{ currentLang === 'ta' ? 'வீடியோவை நீக்கு' : 'Remove Video' }}
+</button>
+
 
             <span class="upload-note">{{ tr.labels.imageNote }}</span>
             <span class="upload-note">{{ tr.labels.videoNote }}</span>

@@ -123,7 +123,7 @@
   class="secondary-btn"
   [class.success-btn]="alreadyShortlisted"
   [disabled]="alreadyShortlisted"
-  *ngIf="unlocked"
+  
   type="button"
   (click)="shortlistProfile()"
 >
@@ -134,9 +134,7 @@
   }}
 </button>
       <!-- <button class="secondary-btn" *ngIf="unlocked" type="button">Chat Now</button> -->
-      <button class="locked-btn" *ngIf="!unlocked" type="button" (click)="goToLoginOrRegister()">
-        {{ currentLang === 'ta' ? 'முழு சுயவிவரம் திறக்கவும்' : 'Unlock Full Profile' }}
-      </button>
+      
     </div>
 
 
@@ -607,6 +605,9 @@
     <div><span>{{ currentLang === 'ta' ? 'மாநிலம்' : 'State' }}</span><strong>{{ getCategoryText(p.state) || '-' }}</strong></div>
     <div><span>{{ currentLang === 'ta' ? 'நாடு' : 'Country' }}</span><strong>{{ getCategoryText(p.country) || '-' }}</strong></div>
   </div>
+  <button class="locked-btn" *ngIf="!unlocked" type="button" (click)="goToLoginOrRegister()">
+        {{ currentLang === 'ta' ? 'முழு சுயவிவரம் திறக்கவும்' : 'Unlock Full Profile' }}
+      </button>
 
   <!-- ACCEPTED INTEREST + ACTIVE PLAN -->
 

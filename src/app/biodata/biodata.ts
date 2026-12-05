@@ -2418,7 +2418,34 @@ this.formDataTa.birthPlace = data.astrology?.birthPlace?.ta || '';
 this.formData.thisai = data.astrology?.thisai?.en || '';
 this.formDataTa.thisai = data.astrology?.thisai?.ta || '';
 
-this.formData.thisaiIruppu = data.astrology?.thisaiIruppu || '';
+
+const savedThisaiId = data.astrology?.thisaiIruppuId;
+const thisaiId = savedThisaiId?._id || savedThisaiId;
+
+const selectedThisai = this.thisaiIruppuList.find(
+  (item: any) =>
+    (
+      thisaiId &&
+      String(item._id) === String(thisaiId)
+    ) ||
+    (
+      String(item.nameEn || '').trim().toLowerCase() ===
+      String(data.astrology?.thisaiIruppu || '')
+        .trim()
+        .toLowerCase()
+    )
+);
+
+this.selectedThisaiIruppuId = selectedThisai?._id || '';
+
+this.formData.thisaiIruppu =
+  selectedThisai?.nameEn ||
+  data.astrology?.thisaiIruppu ||
+  '';
+
+this.formDataTa.thisaiIruppu =
+  selectedThisai?.nameTa || '';
+
 this.formData.thisaiYear = data.astrology?.thisaiYear || '';
 this.formData.thisaiMonth = data.astrology?.thisaiMonth || '';
 this.formData.thisaiDay = data.astrology?.thisaiDay || '';

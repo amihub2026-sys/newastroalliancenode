@@ -1683,17 +1683,38 @@ select:focus-visible {
   outline-offset: 2px;
 }
 
-/* Mobile responsive */
 
-@media (max-width: 576px) {
+/* FREE SEARCH — MOBILE PAGINATION FIX */
+
+@media (max-width: 600px) {
+
   .search-pagination {
-    gap: 5px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin: 22px auto;
   }
 
-  .search-pagination button {
-    min-width: 36px;
-    height: 38px;
-    padding: 7px 10px;
-    font-size: 12px;
+  /* Previous and Next — first row */
+  .search-pagination > button:first-child,
+  .search-pagination > button:last-child {
+    order: 0;
+    flex: 0 0 calc(50% - 4px);
+    min-width: 0;
+    height: 40px;
+    padding: 7px 8px;
+    white-space: nowrap;
+  }
+
+  /* Page numbers — second row */
+  .search-pagination > button:not(:first-child):not(:last-child) {
+    order: 1;
+    flex: 0 0 40px;
+    min-width: 40px;
+    height: 40px;
+    padding: 0;
   }
 }

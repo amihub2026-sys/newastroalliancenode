@@ -965,3 +965,24 @@
   border: 1px solid #e9c5aa !important;
 }
 }
+/* MOBILE COMMUNITY COUNTS */
+
+@media (max-width: 600px) {
+
+  .astro-community-card .community-gender-summary {
+    gap: 5px;
+  }
+
+  .astro-community-card .community-gender-stat {
+    padding: 6px 3px;
+    gap: 3px;
+  }
+
+  .astro-community-card .community-gender-stat strong {
+    font-size: 13px;
+  }
+
+  .astro-community-card .community-gender-stat small {
+    font-size: 10px;
+  }
+}

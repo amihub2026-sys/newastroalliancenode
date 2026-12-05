@@ -78,8 +78,11 @@ export class PublicProfilePreview implements OnInit, OnDestroy {
 
   readonly origin = environment.apiUrl.replace(/\/api\/?$/, '');
 
-  profileCode = '';
-  profile: PublicProfile | null = null;
+
+profileCode = '';
+private visitedProfileId = '';
+profile: PublicProfile | null = null;
+
 
   activeTab: ProfileTab = 'basic';
 
@@ -129,9 +132,13 @@ export class PublicProfilePreview implements OnInit, OnDestroy {
   // NAVIGATION
   // ======================================
 
-  get returnState(): string {
-    return this.route.snapshot.queryParamMap.get('s') || '';
-  }
+
+private savedReturnState = '';
+
+get returnState(): string {
+  return this.savedReturnState;
+}
+
 
   get backRoute(): string {
     return this.route.snapshot.queryParamMap.get('source') === 'profiles'
@@ -470,15 +477,32 @@ get avatar(): string {
   // INITIALIZATION
   // ======================================
 
-  ngOnInit(): void {
-    this.route.paramMap.pipe(
-      map(params => params.get('code')?.trim() || ''),
-      distinctUntilChanged(),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe(code => {
-      this.loadProfile(code);
+
+ngOnInit(): void {
+
+  // Save search filters before cleaning the URL.
+  this.savedReturnState =
+    this.route.snapshot.queryParamMap.get('s') || '';
+
+  // Remove only the long "s" parameter.
+  if (this.savedReturnState) {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { s: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true
     });
   }
+
+  // Keep the existing profile-loading logic.
+  this.route.paramMap.pipe(
+    map(params => params.get('code')?.trim() || ''),
+    distinctUntilChanged(),
+    takeUntilDestroyed(this.destroyRef)
+  ).subscribe(code => {
+    this.loadProfile(code);
+  });
+}
 
   ngOnDestroy(): void {
     this.requestVersion++;
@@ -575,6 +599,7 @@ get avatar(): string {
     this.membershipRequestVersion++;
 
     this.profileCode = code;
+    this.visitedProfileId = '';
     this.profile = null;
     this.premiumProfile = null;
 
@@ -597,49 +622,41 @@ get avatar(): string {
       return;
     }
 
-    this.request = this.http.get<{ data?: unknown }>(
-      `${environment.apiUrl}/profile/public/${encodeURIComponent(code)}`
-    ).pipe(
-      timeout(12000),
+  
+this.request = this.http.get<{
+  data?: unknown;
+  profiles?: unknown;
+}>(`${environment.apiUrl}/profile`).pipe(
+  timeout(30000),
+  map(response => {
+    const records = Array.isArray(response?.data)
+      ? response.data
+      : Array.isArray(response?.profiles)
+        ? response.profiles
+        : [];
 
-      map(response =>
-        toPublicProfile(response?.data, this.origin)
-      ),
+ 
+const matching = records
+  .map((row: any) => ({
+    raw: row,
+    publicProfile: toPublicProfile(row, this.origin)
+  }))
+  .find(item =>
+    !!item.publicProfile &&
+    item.publicProfile.code.toLowerCase() === code.toLowerCase()
+  );
 
-      catchError((error: unknown) => {
-        if (
-          !(
-            error instanceof HttpErrorResponse &&
-            error.status === 404
-          )
-        ) {
-          return throwError(() => error);
-        }
+this.visitedProfileId = String(
+  matching?.raw?.profile_id ||
+  matching?.raw?._id ||
+  ''
+).trim();
 
-        return this.http.get<{
-          data?: unknown;
-          profiles?: unknown;
-        }>(`${environment.apiUrl}/profile`).pipe(
-          timeout(12000),
+return matching?.publicProfile ?? null;
 
-          map(response => {
-            const records = Array.isArray(response?.data)
-              ? response.data
-              : Array.isArray(response?.profiles)
-                ? response.profiles
-                : [];
+  })
+).subscribe({
 
-            return records
-              .map(row => toPublicProfile(row, this.origin))
-              .find(
-                (item): item is PublicProfile =>
-                  !!item &&
-                  item.code.toLowerCase() === code.toLowerCase()
-              ) ?? null;
-          })
-        );
-      })
-    ).subscribe({
       next: (profile: PublicProfile | null) => {
         if (version !== this.requestVersion) return;
 
@@ -651,6 +668,24 @@ get avatar(): string {
           !!profile && this.loggedIn;
 
         this.cdr.detectChanges();
+
+if (profile && this.loggedIn && this.visitedProfileId) {
+  void firstValueFrom(
+    this.http.post(
+      
+`${environment.apiUrl}/profile-views`,
+
+      {
+        viewedProfileId: this.visitedProfileId
+      },
+      {
+        headers: this.auth.getAuthHeaders()
+      }
+    ).pipe(timeout(10000))
+  ).catch(error => {
+    console.warn('Profile visit tracking failed:', error);
+  });
+}
 
         if (profile && this.loggedIn) {
           void this.refreshMembership(version);
@@ -1094,35 +1129,84 @@ async verifyContact(): Promise<void> {
   async shortlistProfile(): Promise<void> {
     if (this.shortlistBusy) return;
 
-    if (
-      !this.loggedIn ||
-      !this.hasActiveMembership
-    ) {
-      await this.selectTab('family');
-      return;
-    }
-
-    const profileId =
-      this.premiumProfile?._id ||
-      this.premiumProfile?.profile_id;
-
-    const userId = this.auth.getCurrentUserId();
-
-if (!profileId || !userId) {
-
+ 
+if (!this.loggedIn) {
   this.snackbar.info(
     this.t(
-      'To add this profile to your favourites, please open the additional biodata details first.',
-      'இந்த வரனை உங்களுக்கு பிடித்த வரன்கள் பட்டியலில் சேர்க்க முதலில் கூடுதல் பயோடேட்டா விவரங்களை திறந்து பார்க்கவும்.'
-    ),
-    this.t(
-      'View biodata details first',
-      'முதலில் பயோடேட்டாவை பார்க்கவும்'
+      'Please log in to shortlist this profile.',
+      'இந்த வரனை பிடித்த பட்டியலில் சேர்க்க முதலில் உள்நுழையவும்.'
     )
   );
-
   return;
 }
+
+
+ 
+
+let profileId =
+  this.premiumProfile?._id ||
+  this.premiumProfile?.profile_id;
+
+if (!profileId) {
+  try {
+    const response: any = await firstValueFrom(
+      this.http.get<any>(
+        `${environment.apiUrl}/profile`
+      ).pipe(timeout(10000))
+    );
+
+    const profiles = Array.isArray(response?.data)
+      ? response.data
+      : Array.isArray(response?.profiles)
+        ? response.profiles
+        : Array.isArray(response)
+          ? response
+          : [];
+
+    const matchingProfile = profiles.find(
+      (item: any) =>
+        String(
+          item?.profile_code ||
+          item?.profileCode ||
+          item?.code ||
+          ''
+        ).trim().toLowerCase() ===
+        String(this.profileCode || '')
+          .trim().toLowerCase()
+    );
+
+    profileId =
+      matchingProfile?._id ||
+      matchingProfile?.profile_id ||
+      null;
+
+  } catch (error) {
+    console.error(
+      'Shortlist profile ID error:',
+      error
+    );
+  }
+}
+
+const userId = this.auth.getCurrentUserId();
+
+console.log('Shortlist ID check:', {
+  profileFound: !!profileId,
+  userFound: !!userId
+});
+
+
+
+if (!profileId || !userId) {
+  this.snackbar.error(
+    this.t(
+      'Unable to identify this profile. Please try again.',
+      'இந்த வரனை அடையாளம் காண முடியவில்லை. மீண்டும் முயற்சிக்கவும்.'
+    )
+  );
+  return;
+}
+
 
     this.shortlistBusy = true;
     this.cdr.markForCheck();

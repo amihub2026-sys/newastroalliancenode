@@ -311,7 +311,7 @@
         <a
           class="astro-community-card"
           [routerLink]="searchRoute"
-          [queryParams]="{ caste: community.nameEn }"
+          [queryParams]="getCommunityQueryParams(community.nameEn)"
           [attr.aria-label]="(currentLang === 'ta' ? community.nameTa : community.nameEn) + ' profiles'"
         >
           <!-- This background is only revealed by hover CSS on desktop. -->
@@ -325,9 +325,65 @@
        
 
 
-<span class="community-profile-count">
-  {{ getCommunityCount(community.nameEn) | number }} Profiles
-</span>
+
+<!-- DYNAMIC BOYS AND GIRLS COUNTS -->
+
+
+<div class="community-gender-summary">
+
+  <!-- BOYS -->
+  @if (showHomeBoys) {
+
+    <span class="community-gender-stat boys">
+
+      <strong>
+        {{ getCommunityGenderCount(
+          community.nameEn,
+          'boys'
+        ) | number }}
+      </strong>
+
+      <small>
+        {{ currentLang === 'ta' ? 'ஆண்கள்' : 'Boys' }}
+      </small>
+
+    </span>
+
+  }
+
+  <!-- GIRLS -->
+  @if (showHomeGirls) {
+
+    <span class="community-gender-stat girls">
+
+      <strong>
+        {{ getCommunityGenderCount(
+          community.nameEn,
+          'girls'
+        ) | number }}
+      </strong>
+
+      <small>
+        {{ currentLang === 'ta' ? 'பெண்கள்' : 'Girls' }}
+      </small>
+
+    </span>
+
+  }
+
+  @if (isMemberLoggedIn && !memberGender) {
+
+    <span class="community-gender-pending">
+      {{ currentLang === 'ta'
+        ? 'பொருத்தங்களைச் சரிபார்க்கிறோம்'
+        : 'Checking available matches' }}
+    </span>
+
+  }
+
+</div>
+
+
             </div>
           </div>
         </a>
@@ -411,8 +467,8 @@
         class="community-explore-btn"
         [routerLink]="searchRoute"
         [queryParams]="selectedCommunity
-          ? { caste: selectedCommunity.nameEn }
-          : {}"
+  ? getCommunityQueryParams(selectedCommunity.nameEn)
+  : {}"
       >
         {{ currentLang === 'ta'
           ? 'வரன்களைப் பார்க்க'

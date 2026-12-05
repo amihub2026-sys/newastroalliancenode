@@ -198,6 +198,33 @@ sendInterest(
  );
 
 }
+
+ // ==========================================
+ // VIEWED BY ME
+ // ==========================================
+
+getViewedByMe(userId: string): Observable<any> {
+  return this.http.get<any>(
+    `${environment.apiUrl}/profile-views/user/${encodeURIComponent(userId)}`,
+    {
+      headers: this.getHeaders()
+    }
+  );
+}
+
+// ==========================================
+// WHO VIEWED ME
+// ==========================================
+
+getWhoViewedMe(profileId: string): Observable<any> {
+  return this.http.get<any>(
+    `${environment.apiUrl}/profile-views/history/${encodeURIComponent(profileId)}`,
+    {
+      headers: this.getHeaders()
+    }
+  );
+}
+
 private getHeaders(): Record<string, string> {
 
   if (typeof window === 'undefined') {

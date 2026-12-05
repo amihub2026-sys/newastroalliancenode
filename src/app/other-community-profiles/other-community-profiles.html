@@ -1,0 +1,206 @@
+
+<main class="community-page">
+
+  <div class="community-container">
+
+    <header class="community-header">
+
+      <span class="community-eyebrow">
+        ✦ ASTRO ALLIANCE MATRIMONY
+      </span>
+
+      <h1>Other Community Profiles</h1>
+
+      <p>
+        Explore matrimonial profiles across different
+        communities and find your suitable match.
+      </p>
+
+    </header>
+
+    <!-- LOADING COMMUNITIES -->
+
+    @if (isLoading) {
+
+      <div class="community-message" role="status">
+        <div class="community-loader"></div>
+        <p>Loading communities...</p>
+      </div>
+
+    }
+
+    <!-- COMMUNITY LOADING ERROR -->
+
+    @if (!isLoading && errorMessage) {
+
+      <div class="community-message" role="alert">
+
+        <p>{{ errorMessage }}</p>
+
+        <button
+          type="button"
+          class="retry-button"
+          (click)="loadCommunities(); loadGenderCounts()"
+        >
+          Try Again
+        </button>
+
+      </div>
+
+    }
+
+    <!-- CHECK LOGGED-IN MEMBER GENDER -->
+
+    @if (!isLoading && !errorMessage && isLoadingGender) {
+
+      <div class="community-message" role="status">
+        <div class="community-loader"></div>
+        <p>Checking available matches...</p>
+      </div>
+
+    }
+
+    @if (
+      !isLoading &&
+      !errorMessage &&
+      !isLoadingGender &&
+      !memberGender
+    ) {
+
+      <div class="community-message" role="alert">
+
+        <p>{{ genderErrorMessage }}</p>
+
+        <button
+          type="button"
+          class="retry-button"
+          (click)="loadMemberGender()"
+        >
+          Try Again
+        </button>
+
+      </div>
+
+    }
+
+    <!-- ONLY OPPOSITE-GENDER PROFILES -->
+
+    @if (
+      !isLoading &&
+      !errorMessage &&
+      !isLoadingGender &&
+      memberGender
+    ) {
+
+      <div class="community-section-heading">
+
+        <h2>Explore Communities</h2>
+
+        <span>
+          {{ communities.length }} Communities
+        </span>
+
+      </div>
+
+      <div class="community-grid">
+
+        @for (
+          community of communities;
+          track community._id
+        ) {
+
+          <article class="community-card">
+
+            <div class="community-card-icon">
+              <span aria-hidden="true">👥</span>
+            </div>
+
+            <div class="community-card-content">
+
+              <h3>{{ community.nameEn }}</h3>
+
+              <p>{{ community.nameTa }}</p>
+
+              <div class="community-gender-counts single-gender">
+
+                <!-- FEMALE MEMBER: SHOW BOYS ONLY -->
+
+                @if (memberGender === 'female') {
+
+                  <a
+                    class="community-gender-item boys"
+                    routerLink="/profiles"
+                    [queryParams]="{
+                      category: 'other-community',
+                      caste: community.nameEn,
+                      gender: 'male'
+                    }"
+                  >
+
+                    <span class="gender-label">
+                      Boys
+                    </span>
+
+                    <strong class="gender-number">
+                      {{ getBoysCount(community.nameEn) }}
+                    </strong>
+
+                    <span class="gender-caption">
+                      View Profiles
+                    </span>
+
+                  </a>
+
+                }
+
+                <!-- MALE MEMBER: SHOW GIRLS ONLY -->
+
+                @if (memberGender === 'male') {
+
+                  <a
+                    class="community-gender-item girls"
+                    routerLink="/profiles"
+                    [queryParams]="{
+                      category: 'other-community',
+                      caste: community.nameEn,
+                      gender: 'female'
+                    }"
+                  >
+
+                    <span class="gender-label">
+                      Girls
+                    </span>
+
+                    <strong class="gender-number">
+                      {{ getGirlsCount(community.nameEn) }}
+                    </strong>
+
+                    <span class="gender-caption">
+                      View Profiles
+                    </span>
+
+                  </a>
+
+                }
+
+              </div>
+
+            </div>
+
+          </article>
+
+        } @empty {
+
+          <div class="community-empty">
+            No communities available.
+          </div>
+
+        }
+
+      </div>
+
+    }
+
+  </div>
+
+</main>

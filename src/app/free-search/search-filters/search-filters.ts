@@ -49,6 +49,24 @@ export class PublicSearchFilters {
   @Input()
   lang: 'en' | 'ta' = 'en';
 
+@Input()
+showRemarriageFilters = false;
+
+@Input()
+remarriageReasonFilter: 'all' | 'divorced' | 'widowed' = 'all';
+
+@Input()
+remarriageChildrenFilter: 'all' | 'yes' | 'no' = 'all';
+
+@Output()
+remarriageReasonFilterChange =
+  new EventEmitter<'all' | 'divorced' | 'widowed'>();
+
+@Output()
+remarriageChildrenFilterChange =
+  new EventEmitter<'all' | 'yes' | 'no'>();
+
+
   // Retained for compatibility with existing templates.
   @Input() hasHeights = false;
   @Input() hasHobbies = false;
