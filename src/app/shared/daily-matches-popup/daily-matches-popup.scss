@@ -318,9 +318,19 @@
   margin-bottom: 8px;
 }
 
+
 .daily-photo-wrap {
-  height: 145px;
+  height: 220px;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    background: #ffe4f1;
+  }
 }
+
 
 .daily-profile-details {
   padding: 11px;
