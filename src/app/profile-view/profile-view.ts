@@ -423,7 +423,19 @@ private textValue(value: any): string {
   private mapRowToProfile(row: any): ProfileViewItem {
     return {
       id: String(row.profile_code || row.user_id || row.profile_id || ''),
-profileImage: profileMediaUrl(row.media?.profileImage || row.profile_image_url) || 'assets/default-avatar.png',
+
+profileImage:
+  profileMediaUrl(row.media?.profileImage || row.profile_image_url) ||
+  (
+    ['female', 'woman', 'bride', 'பெண்', 'மணமகள்'].includes(
+      String(row.basic?.gender || row.gender_text || '')
+        .trim()
+        .toLowerCase()
+    )
+      ? 'assets/women avathar.avif'
+      : 'assets/men avathar.avif'
+  ),
+
 galleryImages: profileGalleryUrls(row.media?.gallery?.length ? row.media.gallery : this.normalizeGalleryImages(row)),
 videoUrl: profileMediaUrl(row.media?.video || row.video_url),
 
