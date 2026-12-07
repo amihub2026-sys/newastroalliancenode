@@ -957,4 +957,56 @@
     align-items: center;
     justify-content: center;
   }
+
+/* ==========================================
+   MOBILE NAVBAR — LOGO & TEXT FIX
+========================================== */
+
+@media screen and (max-width: 600px) {
+
+  .site-header .site-brand {
+    gap: 5px !important;
+    max-width: calc(100% - 156px) !important;
+  }
+
+  /* BIGGER LOGO */
+  .site-header .site-brand > img {
+    width: 64px !important;
+    max-width: 64px !important;
+    height: 50px !important;
+    flex: 0 0 64px !important;
+    object-fit: contain !important;
+  }
+
+  /* SMALLER, COMPLETE BRAND NAME */
+  .site-header .brand-copy .logo-title {
+    font-size: 12px !important;
+    line-height: 1.1 !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
+  /* MATRIMONY TEXT */
+  .site-header .brand-copy small {
+    font-size: 7px !important;
+    letter-spacing: 0.7px !important;
+  }
+}
+
+/* VERY SMALL MOBILE PHONES */
+@media screen and (max-width: 380px) {
+
+  .site-header .site-brand > img {
+    width: 55px !important;
+    max-width: 55px !important;
+    height: 48px !important;
+    flex: 0 0 55px !important;
+  }
+
+  .site-header .brand-copy .logo-title {
+    font-size: 11px !important;
+  }
+}
+
 }
