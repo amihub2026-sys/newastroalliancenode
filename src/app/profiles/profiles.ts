@@ -2284,6 +2284,33 @@ loadMoreProfilesAfterScroll(): void {
     this.cdr.markForCheck();
   }, 100);
 }
+
+
+async goToAllProfiles(): Promise<void> {
+
+  if (this.isBrowser) {
+    sessionStorage.removeItem(
+      this.getUserStorageKey('astro_profiles_return_state')
+    );
+
+    sessionStorage.removeItem(
+      this.getUserStorageKey('astro_profiles_scroll')
+    );
+  }
+
+  await this.router.navigate(['/profiles']);
+
+  this.activeTab = 'browse';
+  this.sidebarFilter = 'all';
+  this.currentPage = 1;
+
+  // Existing reset restores the normal
+  // member's default caste.
+  this.resetFilters();
+
+  this.cdr.detectChanges();
+}
+
   applySidebarFilter(type: string): void {
 
 const protectedFilters = [

@@ -441,6 +441,44 @@
 
       <!-- RESULTS HEADER -->
 
+
+<!-- DASHBOARD AND ALL PROFILES BUTTONS -->
+
+<div
+  class="profiles-nav-actions"
+  *ngIf="isLoggedIn && router.parseUrl(router.url).queryParams['category']"
+>
+
+
+  <button
+    *ngIf="router.parseUrl(router.url).queryParams['category']"
+    type="button"
+    class="back-to-dashboard-btn"
+    (click)="router.navigate(['/dashboard'])"
+  >
+    ← {{
+      currentLang === 'ta'
+        ? 'டாஷ்போர்டுக்குத் திரும்பு'
+        : 'Back to Dashboard'
+    }}
+  </button>
+
+  <button
+    type="button"
+    class="all-profiles-btn"
+    (click)="goToAllProfiles()"
+  >
+    {{
+      currentLang === 'ta'
+        ? 'அனைத்து வரன்கள்'
+        : 'All Profiles'
+    }}
+  </button>
+
+</div>
+
+
+
       <div class="member-results-heading">
 
         <div>

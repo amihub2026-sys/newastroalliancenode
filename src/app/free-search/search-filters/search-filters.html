@@ -91,24 +91,40 @@
       </label>
     </div>
 
-    <label>
-      {{ text('Marital Status', 'திருமண நிலை') }}
+ 
+<label>
+  {{ text('Marital Status', 'திருமண நிலை') }}
 
-      <select
-        [ngModel]="filters.maritalStatus"
-        (ngModelChange)="setValue('maritalStatus', $event)"
-      >
-        <option value="">
-          {{ text('All Statuses', 'அனைத்தும்') }}
+  @if (mode === 'member' && showRemarriageFilters) {
+
+    <!-- SECOND MARRIAGE: FIXED -->
+    <select disabled>
+      <option value="Second Marriage">
+        {{ text('Second Marriage', 'இரண்டாம் திருமணம்') }}
+      </option>
+    </select>
+
+  } @else {
+
+    <!-- NORMAL SEARCH: EXISTING OPTIONS -->
+    <select
+      [ngModel]="filters.maritalStatus"
+      (ngModelChange)="setValue('maritalStatus', $event)"
+    >
+      <option value="">
+        {{ text('All Statuses', 'அனைத்தும்') }}
+      </option>
+
+      @for (item of values('maritalStatus'); track item) {
+        <option [value]="item">
+          {{ item | publicValue: lang }}
         </option>
+      }
+    </select>
 
-        @for (item of values('maritalStatus'); track item) {
-          <option [value]="item">
-            {{ item | publicValue: lang }}
-          </option>
-        }
-      </select>
-    </label>
+  }
+</label>
+
 
     <!-- SECOND MARRIAGE: REASON AND CHILDREN -->
     <ng-container *ngIf="mode === 'member' && showRemarriageFilters">

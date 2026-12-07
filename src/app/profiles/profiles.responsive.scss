@@ -729,3 +729,20 @@
     min-width: 36px;
   }
 }
+@media (max-width: 600px) {
+  .back-to-dashboard-btn {
+    padding: 9px 13px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 600px) {
+  .profiles-nav-actions {
+    gap: 8px;
+  }
+
+  .profiles-nav-actions .all-profiles-btn {
+    padding: 10px 14px;
+    min-height: 42px;
+    font-size: 13px;
+  }
+}

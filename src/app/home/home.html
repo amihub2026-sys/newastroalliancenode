@@ -1,3 +1,21 @@
+
+<!-- ==========================================
+     DAILY MATCHES POPUP
+     APPROVED LOGGED-IN MEMBERS ONLY
+========================================== -->
+
+@if (
+  dailyMatchesEligible &&
+  showDailyMatchesPopup &&
+  dailyMatchProfiles.length > 0
+) {
+  <app-daily-matches-popup
+    [profiles]="dailyMatchProfiles"
+    (closed)="closeDailyMatchesPopup()"
+    (profileSelected)="openDailyMatchProfile($event)"
+  />
+}
+
 <section class="hero" [class.tamil-mode]="currentLang === 'ta'">
 
   
@@ -486,7 +504,12 @@
 
 
 <!-- MORE PROFILES YOU MAY LIKE — SAME REUSABLE COMPONENT -->
-<app-home-discovery mode="recommended" />
+
+<app-home-discovery
+  mode="recommended"
+  [memberCaste]="memberDailyCaste"
+/>
+
 
 <!-- MOBILE APP SECTION: sample wedding imagery is inspiration, not verified success claims. -->
 <section class="astro-mobile-success-stories" aria-labelledby="success-heading">

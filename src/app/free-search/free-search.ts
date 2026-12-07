@@ -221,23 +221,56 @@ get visibleResults(): PublicProfile[] {
   // INITIALIZATION
   // ==========================================
 
-  async ngOnInit(): Promise<void> {
-    this.restoreState(
-      this.route.snapshot.queryParamMap.get('s')
-    );
 
-    this.searchChanges
-      .pipe(
-        debounceTime(250),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe(() => {
-        this.refresh();
-        this.persistState();
-      });
+async ngOnInit(): Promise<void> {
 
-    this.load();
+  // Restore existing search state when returning
+  // from a profile details page.
+  const savedState =
+    this.route.snapshot.queryParamMap.get('s');
+
+  this.restoreState(savedState);
+
+  // ==========================================
+  // HOME COMMUNITY SELECTION FIX
+  // ==========================================
+
+  const selectedCaste = String(
+    this.route.snapshot.queryParamMap.get('caste') || ''
+  ).trim();
+
+  // Apply caste selected from Home.
+  // Do not override previously saved return filters.
+  if (selectedCaste && !savedState) {
+
+    this.filters = {
+      ...EMPTY_FILTERS,
+      caste: selectedCaste
+    };
+
+    
   }
+
+  // ==========================================
+  // EXISTING SEARCH FUNCTIONALITY
+  // ==========================================
+
+  this.searchChanges
+    .pipe(
+      debounceTime(250),
+      takeUntilDestroyed(this.destroyRef)
+    )
+    .subscribe(() => {
+
+      this.refresh();
+      this.persistState();
+
+    });
+
+  // Load profiles with the selected caste filter.
+  this.load();
+}
+
 
   // ==========================================
   // RETURN STATE
@@ -361,16 +394,21 @@ if (
     }
   }
 
-  private persistState(): void {
-    const s = this.returnState;
 
+private persistState(): void {
+  // Keep the Free Search URL clean.
+  // The existing returnState getter passes filters
+  // to the profile card for Back navigation.
+
+  if (this.route.snapshot.queryParamMap.has('s')) {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { s },
+      queryParams: { s: null },
       queryParamsHandling: 'merge',
       replaceUrl: true
     });
   }
+}
 
   // ==========================================
   // LOAD APPROVED PROFILES

@@ -19,7 +19,7 @@ import { HomeDiscovery } from './home-discovery/home-discovery';
 import { AdvertisementSlider } from './advertisement-slider/advertisement-slider';
 import { TestimonialSlider } from './testimonial-slider/testimonial-slider';
 import { finalize, timeout } from 'rxjs';
-
+import { DailyMatchesPopup } from '../shared/daily-matches-popup/daily-matches-popup';
 
 interface MatrimonyCommunity {
   nameEn: string;
@@ -40,7 +40,8 @@ imports: [
   RouterLink,
   HomeDiscovery,
   AdvertisementSlider,
-  TestimonialSlider
+  TestimonialSlider,
+  DailyMatchesPopup
 ],
 
   templateUrl: './home.html',
@@ -66,6 +67,279 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
 
   communityCountsLoading = false;
 memberGender: 'male' | 'female' | '' = '';
+
+dailyMatchesEligible = false;
+memberDailyCaste = '';
+
+dailyMatchProfiles: {
+  profileCode: string;
+  name: string;
+  age: number;
+  city: string;
+  profession: string;
+  image: string;
+}[] = [];
+
+showDailyMatchesPopup = false;
+
+// Identify the logged-in member
+getDailyMatchStorageKey(): string | null {
+  if (!this.isBrowser || !this.auth.isLoggedIn()) {
+    return null;
+  }
+
+  let userId = '';
+
+  try {
+    const raw =
+      localStorage.getItem('matrimony_user') ||
+      localStorage.getItem('user') ||
+      localStorage.getItem('loggedInUser');
+
+    if (raw) {
+      const user = JSON.parse(raw);
+
+      userId = String(
+        user?.user_id ||
+        user?._id ||
+        user?.id ||
+        user?.userId ||
+        ''
+      ).trim();
+    }
+  } catch {
+    return null;
+  }
+
+  if (!userId) {
+    userId = String(
+      localStorage.getItem('app_user_id') || ''
+    ).trim();
+  }
+
+  return userId
+    ? `astro_daily_matches_${userId}`
+    : null;
+}
+
+// Use the member's local calendar date
+getDailyMatchDate(): string {
+  const today = new Date();
+
+  return [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, '0'),
+    String(today.getDate()).padStart(2, '0')
+  ].join('-');
+}
+
+// Check whether today's popup may open
+canShowDailyMatchesPopup(): boolean {
+  const key = this.getDailyMatchStorageKey();
+
+  if (
+    !key ||
+    !this.dailyMatchesEligible ||
+    this.dailyMatchProfiles.length === 0
+  ) {
+    return false;
+  }
+
+  return localStorage.getItem(key) !==
+    this.getDailyMatchDate();
+}
+
+// Close and remember dismissal for today
+closeDailyMatchesPopup(): void {
+  const key = this.getDailyMatchStorageKey();
+
+  if (key) {
+    localStorage.setItem(
+      key,
+      this.getDailyMatchDate()
+    );
+  }
+
+  this.showDailyMatchesPopup = false;
+}
+
+loadDailyMatchMemberCaste(): void {
+  const token = localStorage.getItem('matrimony_token');
+
+  if (!this.dailyMatchesEligible || !token) {
+    return;
+  }
+
+  this.http.get<any>(
+    `${environment.apiUrl}/profile/me`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    }
+  ).subscribe({
+    next: (response) => {
+      if (
+        localStorage.getItem('matrimony_token') !== token ||
+        !this.dailyMatchesEligible
+      ) {
+        return;
+      }
+
+      const profile = response?.data;
+
+      if (!response?.success || !profile) {
+        return;
+      }
+
+      const caste = String(
+        profile.religion?.casteId?.nameEn ||
+        profile.religion?.caste ||
+        profile.religion?.otherCaste ||
+        profile.religion?.casteText ||
+        profile.religion?.casteName ||
+        ''
+      );
+
+      this.memberDailyCaste = caste
+        .normalize('NFKC')
+        .trim()
+        .replace(/\s+/g, ' ')
+        .toLowerCase();
+
+if (this.memberDailyCaste) {
+  this.dailyMatchProfiles = [];
+  this.loadDailyMatchProfiles();
+}
+
+    },
+
+    error: (error) => {
+      console.error('Member caste loading error:', error);
+    }
+  });
+}
+
+
+// LOAD REAL PROFILES FOR DAILY MATCH POPUP
+loadDailyMatchProfiles(page = 1): void {
+
+  if (
+    !this.dailyMatchesEligible ||
+    !this.auth.isLoggedIn() ||
+    !this.memberGender ||
+    page > 10 ||
+    this.dailyMatchProfiles.length >= 5
+  ) {
+    return;
+  }
+
+  const token = localStorage.getItem('matrimony_token');
+
+  const requiredGender =
+    this.memberGender === 'male' ? 'female' : 'male';
+
+  this.http.get<any>(
+    `${environment.apiUrl}/profile`,
+    { params: { page: String(page) } }
+  ).subscribe({
+
+    next: (response) => {
+
+      if (
+        !this.dailyMatchesEligible ||
+        !this.auth.isLoggedIn() ||
+        localStorage.getItem('matrimony_token') !== token
+      ) {
+        return;
+      }
+
+      const rows = Array.isArray(response?.data)
+        ? response.data
+        : [];
+
+      for (const row of rows) {
+
+        const gender = String(
+          row.gender_text || ''
+        ).trim().toLowerCase();
+
+        const code = String(
+          row.profile_code || ''
+        ).trim();
+
+const caste = String(
+  row.caste_text || ''
+)
+  .normalize('NFKC')
+  .trim()
+  .replace(/\s+/g, ' ')
+  .toLowerCase();
+
+       
+if (
+  gender !== requiredGender ||
+  caste !== this.memberDailyCaste ||
+  !code ||
+  row.profile_status !== 'approved' ||
+  row.is_published !== true ||
+  this.dailyMatchProfiles.some(
+    p => p.profileCode === code
+  )
+) {
+  continue;
+}
+
+
+        this.dailyMatchProfiles.push({
+          profileCode: code,
+          name: String(row.full_name || ''),
+          age: Number(row.age || 0),
+          city: String(row.city_text || ''),
+          profession: String(row.occupation_text || ''),
+          image: String(
+            row.profile_image_url ||
+            'assets/default-avatar.png'
+          )
+        });
+
+        if (this.dailyMatchProfiles.length >= 5) {
+          break;
+        }
+      }
+
+      this.cdr.markForCheck();
+
+      const totalPages = Number(
+        response?.pagination?.totalPages || 0
+      );
+
+     
+if (
+  this.dailyMatchProfiles.length < 5 &&
+  page < totalPages &&
+  page < 10
+) {
+  this.loadDailyMatchProfiles(page + 1);
+} else {
+  // All available matches loaded, or reached 5 matches.
+  // Open only for an eligible member who has not
+  // dismissed today's popup.
+  if (this.canShowDailyMatchesPopup()) {
+    this.showDailyMatchesPopup = true;
+    this.cdr.detectChanges();
+  }
+}
+
+    },
+
+    error: (error) => {
+      console.error('Daily matches API error:', error);
+    }
+  });
+}
+
+
   private platformId = inject(PLATFORM_ID);
   private isBrowser = isPlatformBrowser(this.platformId);
   private router = inject(Router);
@@ -615,6 +889,17 @@ if (this.auth.isLoggedIn()) {
           res?.data?.profileStatus === 'approved' &&
           res?.data?.isPublished === true;
 
+this.dailyMatchesEligible =
+  this.auth.isLoggedIn() &&
+  approved &&
+  !!this.memberGender;
+
+
+if (this.dailyMatchesEligible) {
+  this.loadDailyMatchMemberCaste();
+}
+
+
         this.searchRoute = approved
           ? '/profiles'
           : '/free-search';
@@ -676,6 +961,19 @@ private readonly handleLanguageChange = (event: Event): void => {
   closeForm(): void {
     this.activeForm = 'none';
   }
+
+openDailyMatchProfile(profileCode: string): void {
+  if (!this.dailyMatchesEligible || !profileCode) {
+    return;
+  }
+
+  this.closeDailyMatchesPopup();
+
+  this.router.navigate([
+    '/profile-view',
+    profileCode
+  ]);
+}
 
   goToRegister(): void {
     this.router.navigate(['/register']);

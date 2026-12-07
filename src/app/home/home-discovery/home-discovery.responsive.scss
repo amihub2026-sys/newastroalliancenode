@@ -344,3 +344,93 @@
     display: none !important;
   }
 }
+
+/* ==========================================
+   COMMUNITY PROFILES — MOBILE DESIGN
+   2 CARDS SIDE BY SIDE
+========================================== */
+
+@media (max-width: 880px) {
+
+  .recommendations-mode
+  .astro-expand-grid.recommended-grid {
+    display: flex !important;
+    gap: 10px !important;
+    width: 100% !important;
+    height: 350px !important;
+    min-height: 350px !important;
+    overflow: hidden !important;
+    background: transparent !important;
+  }
+
+  .recommendations-mode
+  .recommended-grid .astro-expand-card {
+    position: relative !important;
+    display: none !important;
+    flex: 0 0 calc((100% - 10px) / 2) !important;
+    width: calc((100% - 10px) / 2) !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    border-radius: 14px !important;
+    overflow: hidden !important;
+    background: #fff5f6 !important;
+  }
+
+  .recommendations-mode
+  .recommended-grid .astro-expand-card.is-active,
+  .recommendations-mode
+  .recommended-grid .astro-expand-card.is-next {
+    display: block !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+
+  /* PHOTO OR AVATAR */
+  .recommendations-mode
+  .recommended-grid .astro-expand-photo {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .recommendations-mode
+  .recommended-grid .astro-expand-photo img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    object-position: center !important;
+    background: #fff5f6;
+  }
+
+  /* PROFILE INFORMATION OVERLAY */
+  .recommendations-mode
+  .recommended-grid .astro-mobile-profile-overlay {
+    padding: 12px !important;
+    background: linear-gradient(
+      0deg,
+      rgba(76, 13, 43, 0.95) 0%,
+      rgba(76, 13, 43, 0.55) 30%,
+      transparent 65%
+    ) !important;
+  }
+
+  .recommendations-mode
+  .astro-mobile-profile-overlay h3 {
+    font-size: 18px !important;
+    line-height: 1.2 !important;
+  }
+
+  .recommendations-mode
+  .astro-mobile-profile-meta {
+    font-size: 11px !important;
+  }
+
+  .recommendations-mode
+  .astro-mobile-profile-hint {
+    padding: 8px !important;
+    font-size: 10px !important;
+    border-radius: 9px !important;
+  }
+}

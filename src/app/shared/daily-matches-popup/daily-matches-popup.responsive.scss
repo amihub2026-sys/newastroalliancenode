@@ -1,0 +1,103 @@
+
+/* ==========================================
+   ASTRO ALLIANCE MATRIMONY
+   DAILY MATCHES POPUP - RESPONSIVE
+========================================== */
+
+/* TABLET */
+@media (max-width: 768px) {
+  .daily-popup {
+    max-width: 420px;
+    padding: 18px;
+  }
+
+  .daily-photo-wrap {
+    height: 210px;
+  }
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .daily-popup-overlay {
+    padding: 10px;
+  }
+
+  .daily-popup {
+    width: 100%;
+    max-width: 390px;
+    max-height: calc(100dvh - 20px);
+    padding: 15px;
+    border-radius: 20px;
+  }
+
+  .daily-popup-header h2 {
+    font-size: 17px;
+  }
+
+  .daily-popup-header p {
+    font-size: 12px;
+  }
+
+  .daily-photo-wrap {
+    height: 190px;
+  }
+
+  .daily-profile-details {
+    padding: 14px;
+  }
+
+  .daily-profile-details h3 {
+    font-size: 19px;
+  }
+
+  .daily-navigation {
+    gap: 6px;
+  }
+
+  .daily-prev,
+  .daily-next {
+    min-height: 40px;
+    padding: 8px;
+    font-size: 12px;
+  }
+
+  .daily-swipe-hint {
+    font-size: 11px;
+  }
+}
+
+/* SMALL MOBILE */
+@media (max-width: 360px) {
+  .daily-popup {
+    padding: 12px;
+  }
+
+  .daily-popup-header h2 {
+    font-size: 15px;
+  }
+
+  .daily-photo-wrap {
+    height: 170px;
+  }
+
+  .daily-profile-details h3 {
+    font-size: 17px;
+  }
+
+  .daily-prev,
+  .daily-next {
+    font-size: 11px;
+    padding: 7px;
+  }
+}
+
+/* SHORT SCREEN HEIGHTS */
+@media (max-height: 650px) {
+  .daily-popup {
+    max-height: calc(100dvh - 16px);
+  }
+
+  .daily-photo-wrap {
+    height: 150px;
+  }
+}

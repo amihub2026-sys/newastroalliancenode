@@ -1624,3 +1624,68 @@ button {
     font-size: 12px;
   }
 }
+
+/* Back to Member Dashboard */
+
+.back-to-dashboard-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 10px 18px;
+
+  background: #ffffff;
+  color: #681831;
+  border: 1px solid #d5b7a4;
+  border-radius: 9px;
+
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.back-to-dashboard-btn:hover {
+  background: #681831;
+  color: #ffffff;
+}
+
+
+/* DASHBOARD NAVIGATION BUTTONS */
+
+.profiles-nav-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.profiles-nav-actions .back-to-dashboard-btn {
+  margin-bottom: 0;
+}
+
+.profiles-nav-actions .all-profiles-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 20px;
+  min-height: 48px;
+
+  background: #ffffff;
+  color: #681831;
+  border: 1px solid #d7b58b;
+  border-radius: 10px;
+
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.profiles-nav-actions .all-profiles-btn:hover {
+  background: #681831;
+  color: #ffffff;
+}
+
+

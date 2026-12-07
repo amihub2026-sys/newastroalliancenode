@@ -37,6 +37,9 @@ export class HomeDiscovery implements OnInit, OnDestroy {
 
   @Input() mode: 'recent' | 'recommended' = 'recent';
 
+@Input() memberCaste = '';
+
+
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
@@ -80,17 +83,28 @@ loggedInGender: 'male' | 'female' | null = null;
   // SECTION TITLES
   // ==========================================
 
-  get sectionTitle(): string {
-    return this.mode === 'recent'
-      ? this.t(
-          'Recently Approved Profiles',
-          'சமீபத்தில் அங்கீகரிக்கப்பட்ட சுயவிவரங்கள்'
-        )
-      : this.t(
-          'More Profiles You May Like',
-          'உங்களுக்கான மேலும் வரன்கள்'
-        );
+
+get sectionTitle(): string {
+  if (this.mode === 'recent') {
+    return this.t(
+      'Recently Approved Profiles',
+      'சமீபத்தில் அங்கீகரிக்கப்பட்ட சுயவிவரங்கள்'
+    );
   }
+
+  if (this.auth.isLoggedIn()) {
+    return this.t(
+      'Profiles From Your Community',
+      'உங்கள் சமூகத்தைச் சேர்ந்த வரன்கள்'
+    );
+  }
+
+  return this.t(
+    'More Profiles You May Like',
+    'உங்களுக்கான மேலும் வரன்கள்'
+  );
+}
+
 
   get headingId(): string {
     return this.mode === 'recent'
@@ -149,6 +163,43 @@ get carouselProfiles(): PublicProfile[] {
       this.loggedInGender === 'male'
         ? women
         : men;
+
+    // SAME CASTE ONLY — RECOMMENDED SECTION
+    if (this.mode === 'recommended') {
+
+      const memberCaste = String(this.memberCaste || '')
+        .normalize('NFKC')
+        .trim()
+        .replace(/\s+/g, ' ')
+        .toLowerCase();
+
+      // Do not show unrelated profiles
+      // while the member's caste is loading.
+      if (!memberCaste) {
+        return [];
+      }
+
+      return matchingProfiles
+        .filter(profile => {
+          const profileCaste = String(profile.caste || '')
+            .normalize('NFKC')
+            .trim()
+            .replace(/\s+/g, ' ')
+            .toLowerCase();
+
+          return profileCaste === memberCaste;
+        
+})
+.sort((a, b) => {
+  const aHasPhoto = Boolean(a.image?.trim());
+  const bHasPhoto = Boolean(b.image?.trim());
+
+  return Number(bHasPhoto) - Number(aHasPhoto);
+})
+.slice(0, 5);
+
+    }
+
 
     // Recent: first 10 opposite-gender profiles.
     // Recommended: next 10 opposite-gender profiles.
@@ -290,7 +341,11 @@ this.profiles = data
       ''
     ).trim();
 
-    return photo.length > 0;
+
+return photo.length > 0 ||
+  (this.mode === 'recommended' && this.auth.isLoggedIn());
+
+
   })
   .map((item: any): PublicProfile | null => {
     const profile = toPublicProfile(item, this.origin);
@@ -526,9 +581,21 @@ this.profiles = data
   // FALLBACK IMAGES
   // ==========================================
 
-  getGenderFallback(p: PublicProfile): string {
-  return '/assets/matrimony-fallback.jpeg';
+ 
+getGenderFallback(p: PublicProfile): string {
+  const gender = String(p.gender || '').trim().toLowerCase();
+
+  if (['male', 'man', 'groom', 'ஆண்', 'மணமகன்'].includes(gender)) {
+    return '/assets/men avathar.avif';
+  }
+
+  if (['female', 'woman', 'bride', 'பெண்', 'மணமகள்'].includes(gender)) {
+    return '/assets/women avathar.avif';
+  }
+
+  return '';
 }
+
 
   // ==========================================
   // PROFILE IMAGE URL
@@ -557,28 +624,25 @@ getProfilePhoto(p: PublicProfile): string {
   return `${this.origin}/${image.replace(/^\/+/, '')}`;
 }
 
-
 onProfilePhotoError(
   event: Event,
   profile: PublicProfile
 ): void {
+
   const image = event.target as HTMLImageElement;
 
-  // Prevent repeatedly retrying the broken image
+  // Stop repeated image errors
   image.onerror = null;
 
-  // Remove the profile from this carousel
-  this.profiles = this.profiles.filter(
-    item => item.code !== profile.code
-  );
+  // Show the existing male/female avatar
+  // if the uploaded photo cannot load.
+  const avatar = this.getGenderFallback(profile);
 
-  if (this.activeProfileIndex >= this.total) {
-    this.activeProfileIndex = Math.max(0, this.total - 1);
+  if (avatar) {
+    image.src = avatar;
   }
-
-  this.start();
-  this.cdr.markForCheck();
 }
+
 
 
 
