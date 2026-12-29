@@ -64,7 +64,9 @@
         (mouseenter)="pauseProfileSlider()"
         (mouseleave)="resumeProfileSlider()"
       >
-        @for (p of carouselProfiles; track p.code; let i = $index) {
+       
+@for (p of (mode === 'recommended' ? displayedProfiles : carouselProfiles); track p.code; let i = $index) {
+
           <article
             class="astro-expand-card"
             [class.is-active]="activeProfileIndex === i"
