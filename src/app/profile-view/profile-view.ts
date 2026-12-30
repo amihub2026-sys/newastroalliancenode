@@ -490,10 +490,22 @@ religion: {
   ta: row.religion?.religion || row.religion_text_ta || row.religion_text || ''
 },
 
+
 caste: {
-  en: row.religion?.caste || row.caste_text || '',
-  ta: row.religion?.caste || row.caste_text_ta || row.caste_text || ''
+  en:
+    row.religion?.casteId?.nameEn ||
+    row.religion?.caste ||
+    row.caste_text ||
+    '',
+
+  ta:
+    row.religion?.casteId?.nameTa ||
+    row.caste_text_ta ||
+    row.religion?.caste ||
+    row.caste_text ||
+    ''
 },
+
 
 fatherName: {
   en: row.family?.fatherName?.en || row.father_name || '',

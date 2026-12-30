@@ -240,7 +240,7 @@
                 @if (profile.caste) {
                   <div class="aa-field">
                     <span>{{ t('Community', 'சமூகம்') }}</span
-                    ><strong>{{ profile.caste | publicValue: lang }}</strong>
+                    ><strong>{{ displayCaste }}</strong>
                   </div>
                 }
                 @if (profile.city) {
@@ -258,7 +258,7 @@
                 @if (profile.nakshatra) {
                   <div class="aa-field">
                     <span>{{ t('Star', 'நட்சத்திரம்') }}</span
-                    ><strong>{{ profile.nakshatra | publicValue: lang }}</strong>
+                    ><strong>{{ displayNakshatra }}</strong>
                   </div>
                 }
                 @if (profile.education) {

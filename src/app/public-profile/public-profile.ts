@@ -28,7 +28,7 @@ import { environment } from '../../environments/environment';
 import { LanguageService } from '../core/services/language.service';
 import { AuthService } from '../services/auth.service';
 import { SnackbarService } from '../shared/snackbar.service';
-
+import { MasterService } from '../services/master.service';
 import {
   PublicProfile,
   toPublicProfile
@@ -65,6 +65,7 @@ export class PublicProfilePreview implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly http = inject(HttpClient);
+  private readonly master = inject(MasterService);
   private readonly language = inject(LanguageService);
   private readonly auth = inject(AuthService);
   private readonly snackbar = inject(SnackbarService);
@@ -82,7 +83,9 @@ export class PublicProfilePreview implements OnInit, OnDestroy {
 profileCode = '';
 private visitedProfileId = '';
 profile: PublicProfile | null = null;
-
+casteMasters: { nameEn: string; nameTa: string }[] = [];
+cityMasters: { nameEn: string; nameTa: string }[] = [];
+nakshatraMasters: { nameEn: string; nameTa: string }[] = [];
 
   activeTab: ProfileTab = 'basic';
 
@@ -127,7 +130,32 @@ profile: PublicProfile | null = null;
   t(en: string, ta: string): string {
     return this.lang === 'ta' ? ta : en;
   }
+get displayCaste(): string {
+  const value = this.profile?.caste || '';
+  const key = value.trim().toLowerCase();
 
+  const match = this.casteMasters.find(item =>
+    item.nameEn?.trim().toLowerCase() === key ||
+    item.nameTa?.trim().toLowerCase() === key
+  );
+
+  return this.lang === 'ta'
+    ? match?.nameTa || value
+    : match?.nameEn || value;
+}
+get displayNakshatra(): string {
+  const value = this.profile?.nakshatra || '';
+  const key = value.trim().toLowerCase();
+
+  const match = this.nakshatraMasters.find(item =>
+    item.nameEn?.trim().toLowerCase() === key ||
+    item.nameTa?.trim().toLowerCase() === key
+  );
+
+  return this.lang === 'ta'
+    ? match?.nameTa || value
+    : match?.nameEn || value;
+}
   // ======================================
   // NAVIGATION
   // ======================================
@@ -479,7 +507,24 @@ get avatar(): string {
 
 
 ngOnInit(): void {
-
+this.master.getCastes()
+  .pipe(takeUntilDestroyed(this.destroyRef))
+  .subscribe(res => {
+    this.casteMasters = res.data || [];
+    this.cdr.markForCheck();
+  });
+  this.master.getNakshatras()
+  .pipe(takeUntilDestroyed(this.destroyRef))
+  .subscribe({
+    next: res => {
+      this.nakshatraMasters = res.data || [];
+      console.log('Nakshatra Master:', res.data?.[0]);
+      this.cdr.markForCheck();
+    },
+    error: err => {
+      console.error('Nakshatra Master Error:', err);
+    }
+  });
   // Save search filters before cleaning the URL.
   this.savedReturnState =
     this.route.snapshot.queryParamMap.get('s') || '';
