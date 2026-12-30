@@ -268,17 +268,69 @@
         </tbody>
       </table>
 </div>
-      <div class="pagination" *ngIf="filteredProfiles.length > 5">
-        <button type="button" (click)="prevPage()" [disabled]="currentPage === 1">
-          {{ txt('previous') }}
-        </button>
+  
+<div class="pagination" *ngIf="filteredProfiles.length > 5">
 
-        <span>{{ txt('page') }} {{ currentPage }} {{ txt('of') }} {{ totalPages }}</span>
+  <!-- FIRST PAGE -->
+  <button
+    type="button"
+    (click)="firstPage()"
+    [disabled]="currentPage === 1">
+    {{ currentLang === 'ta' ? 'முதல்' : 'First' }}
+  </button>
 
-        <button type="button" (click)="nextPage()" [disabled]="currentPage === totalPages">
-          {{ txt('next') }}
-        </button>
-      </div>
+  <!-- PREVIOUS -->
+  <button
+    type="button"
+    (click)="prevPage()"
+    [disabled]="currentPage === 1">
+    {{ txt('previous') }}
+  </button>
+
+  <!-- CURRENT PAGE -->
+  <span>
+    {{ txt('page') }} {{ currentPage }}
+    {{ txt('of') }} {{ totalPages }}
+  </span>
+
+  <!-- NEXT -->
+  <button
+    type="button"
+    (click)="nextPage()"
+    [disabled]="currentPage === totalPages">
+    {{ txt('next') }}
+  </button>
+
+  <!-- LAST PAGE -->
+  <button
+    type="button"
+    (click)="lastPage()"
+    [disabled]="currentPage === totalPages">
+    {{ currentLang === 'ta' ? 'கடைசி' : 'Last' }}
+  </button>
+
+  <!-- GO TO PAGE -->
+  <label for="profile-page-number">
+    {{ currentLang === 'ta' ? 'பக்கம் எண்' : 'Go to Page' }}
+  </label>
+
+  <input
+    id="profile-page-number"
+    #pageInput
+    type="number"
+    min="1"
+    [max]="totalPages"
+    placeholder="Page"
+    (keyup.enter)="goToPage(pageInput.value)">
+
+  <button
+    type="button"
+    (click)="goToPage(pageInput.value)">
+    {{ currentLang === 'ta' ? 'செல்' : 'Go' }}
+  </button>
+
+</div>
+
 
     </div>
  

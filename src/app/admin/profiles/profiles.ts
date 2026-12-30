@@ -561,6 +561,28 @@ resetPage(): void {
   this.currentPage = 1;
 }
 
+firstPage(): void {
+  this.currentPage = 1;
+}
+
+lastPage(): void {
+  this.currentPage = this.totalPages;
+}
+
+goToPage(value: string): void {
+  const page = Number(value);
+
+  if (
+    !Number.isInteger(page) ||
+    page < 1 ||
+    page > this.totalPages
+  ) {
+    return;
+  }
+
+  this.currentPage = page;
+}
+
 calculateAge(dob: string): number | string {
 
   if (!dob) return '-';
