@@ -135,40 +135,22 @@
               }}
             </label>
 
-            <select
-              id="ad-placement"
-              name="placement"
-              [(ngModel)]="form.placement"
-            >
+      
+<select
+  id="ad-placement"
+  name="placement"
+  [(ngModel)]="form.placement"
+>
+  <option value="between-profiles">
+    {{
+      t(
+        'Between Profile Sections',
+        'சுயவிவரப் பகுதிகளுக்கு இடையில்'
+      )
+    }}
+  </option>
+</select>
 
-              <option value="home-banner">
-                {{
-                  t(
-                    'Homepage Banner',
-                    'முகப்புப் பக்க பேனர்'
-                  )
-                }}
-              </option>
-
-              <option value="between-profiles">
-                {{
-                  t(
-                    'Between Profile Sections',
-                    'சுயவிவரப் பகுதிகளுக்கு இடையில்'
-                  )
-                }}
-              </option>
-
-              <option value="home-bottom">
-                {{
-                  t(
-                    'Homepage Bottom',
-                    'முகப்புப் பக்கத்தின் கீழே'
-                  )
-                }}
-              </option>
-
-            </select>
 
           </div>
 

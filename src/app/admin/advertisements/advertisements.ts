@@ -4,6 +4,8 @@ import {
   Component,
   OnInit,
   OnDestroy,
+    ChangeDetectorRef,
+
   inject
 } from '@angular/core';
 
@@ -62,7 +64,7 @@ export class Advertisements implements OnInit, OnDestroy {
 
   private readonly advertisementService =
     inject(AdvertisementService);
-
+private readonly cdr = inject(ChangeDetectorRef);
   private readonly language =
     inject(LanguageService);
 
@@ -176,8 +178,9 @@ export class Advertisements implements OnInit, OnDestroy {
       );
 
     } finally {
-      this.loading = false;
-    }
+  this.loading = false;
+  this.cdr.detectChanges();
+}
   }
 
   // ========================================
