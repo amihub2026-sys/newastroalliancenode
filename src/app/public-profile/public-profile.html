@@ -237,12 +237,12 @@
                     ><strong>{{ profile.religion | publicValue: lang }}</strong>
                   </div>
                 }
-                @if (profile.caste) {
-                  <div class="aa-field">
-                    <span>{{ t('Community', 'சமூகம்') }}</span
-                    ><strong>{{ displayCaste }}</strong>
-                  </div>
-                }
+              @if (profile.caste) {
+  <div class="aa-field">
+    <span>{{ t('Caste', 'ஜாதி') }}</span>
+    <strong>{{ displayCaste }}</strong>
+  </div>
+}
                 @if (profile.city) {
                   <div class="aa-field">
                     <span>{{ t('City', 'நகரம்') }}</span
